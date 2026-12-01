@@ -1,7 +1,8 @@
 # Systems
 
-One version per system: the one used for all the results of the paper. `build_all.sh` compiles every
-variant used by the experiments (see its header); `build.sbatch` runs it on a compute node.
+One folder per system, with the version used for all the results of the paper. `build_all.sh` compiles
+every variant used by the experiments into `$BUILD_DIR/<system>/<variant>` (see its header);
+`build.sbatch` runs it on a compute node.
 
 | Folder | System | Original code (commit) | Our changes |
 |---|---|---|---|
