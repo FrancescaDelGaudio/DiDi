@@ -51,6 +51,22 @@ and, where needed, `params.yaml` (configurations and repeats specific to the exp
 - Open MPI over UCX: 4.1.1 (GP-ANN*, Harmony, DistributedANN*), 4.1.8 (Pyramid*); CoTra uses native RDMA
 - 16 threads per process for every search
 
+## Prerequisites
+
+| Needed by | Dependency | Version used in the paper |
+|---|---|---|
+| all | Linux cluster with Slurm, InfiniBand (`libibverbs`, `librdmacm`) | 100 Gb/s, mlx5 |
+| all | CMake | 3.29 |
+| all | Python 3 with NumPy and PyYAML; curl | — |
+| GP-ANN* | C++20 compiler, Open MPI, OpenMP; tcmalloc (optional) | gcc 11.3, Open MPI 4.1.1 |
+| Pyramid* | C++ compiler, Open MPI, OpenMP, Boost (system, filesystem, regex, thread, program_options, date_time, chrono), Eigen 3, Faiss (MIPS indexes) | gcc 15.3, Open MPI 4.1.8, Eigen 3.4.0 |
+| DistributedANN* | C++17 compiler, Open MPI, OpenMP | gcc 10.3, Open MPI 4.1.1 |
+| CoTra | C++20 compiler, Boost ≥ 1.58 (serialization, iostreams, program_options, system, filesystem), Intel MKL and OpenMP (oneAPI), Faiss, libaio, memcached + libmemcached, gperftools (tcmalloc) | gcc 10.3 |
+| Harmony | C++20 compiler (gcc ≥ 13), Open MPI, OpenMP, Intel MKL, Eigen 3, GoogleTest | gcc 13, Open MPI 4.1.1, MKL 2020 U4 |
+
+Paths to these dependencies and the compiler / MPI modules of each system are set in `env.sh`
+(template: `env.example.sh`).
+
 ## Reproducing the experiments
 
 ```bash
@@ -85,7 +101,6 @@ for c in $E/{1_index_construction,2_search_performance,6_load_balance,3_time_bre
 done
 ```
 
-Requirements: Slurm, Open MPI, CMake, curl, Python 3 with PyYAML and NumPy.
 
 ## Datasets
 
