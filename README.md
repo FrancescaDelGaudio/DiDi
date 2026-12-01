@@ -3,6 +3,18 @@
 Code, configurations, and experiment scripts for the paper
 *DiDi: Dissecting Distributed Vector Search* (Del Gaudio, Azizi, Palpanas).
 
+## Evaluated systems
+
+| System | Paper | Code |
+|---|---|---|
+| GP-ANN* | Gottesbüren et al., *Unleashing Graph Partitioning for Large-Scale Nearest Neighbor Search*, arXiv:2403.01797 (2024) | [larsgottesbueren/gp-ann](https://github.com/larsgottesbueren/gp-ann) |
+| Pyramid* | Deng et al., *Pyramid: A General Framework for Distributed Similarity Search on Large-scale Datasets*, IEEE BigData (2019) | [EBUCILONG/Distributed-HNSW](https://github.com/EBUCILONG/Distributed-HNSW) |
+| Harmony | Xu et al., *Harmony: A Scalable Distributed Vector Database for High-Throughput Approximate Nearest Neighbor Search*, arXiv:2506.14707 (2025) | [xuqianmamba/Harmony](https://github.com/xuqianmamba/Harmony) |
+| CoTra | Zhi et al., *Towards Efficient and Scalable Distributed Vector Search with RDMA*, arXiv:2507.06653 (2025) | [xiangyuzhi/CoTra](https://github.com/xiangyuzhi/CoTra) |
+| DistributedANN* | Adams et al., *DistributedANN: Efficient Scaling of a Single DiskANN Graph Across Thousands of Computers*, arXiv:2509.06046 (2025) | our implementation |
+
+\* = our version (see `systems/README.md`).
+
 ## Repository layout
 
 ```
@@ -72,9 +84,6 @@ for c in $E/{1_index_construction,2_search_performance,6_load_balance,3_time_bre
   python3 $c
 done
 ```
-
-The breakdown (Fig. 7) and the communication split (Fig. 9, Table 3) of Harmony are not reproduced by
-these scripts.
 
 Requirements: Slurm, Open MPI, CMake, curl, Python 3 with PyYAML and NumPy.
 
