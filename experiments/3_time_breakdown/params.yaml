@@ -1,0 +1,58 @@
+# Fig. 7 — query-time breakdown (routing / local search / merge / communication / other).
+# DEEP100M, 8 nodes, 16 threads per node, 10,000 queries, k = 10. Same indexes as configs/<system>/index.yaml.
+# Verified 2026-12-01 against the job logs and the figure data (docs/plot_subfigs_comm.py, plot_breakdown*.py).
+# Targets marked * are the closest configuration run for that target (as labelled in the paper figure).
+
+setup: {dataset: DEEP100M, nodes: 8, k: 10, threads_per_node: 16}
+
+systems:
+  GP-ANN*:
+    build: instrumented DistributedBench (gp-ann, timers on), shard graphs loaded from cache
+    repeats: 5                     # value reported = median of the 5 runs
+    configs:                       # nprobe:ef
+      "0.80": "1:70"
+      "0.90": "3:50"
+      "0.95": "2:150"
+      "0.99": "4:400"
+    job: 6976103                   # sbatch_reps_deep100M_k8.sh
+
+  Pyramid*:
+    build: bug_8_k10 with timers (pyramid)
+    repeats: 5                     # median of 5 real runs
+    configs:                       # K:ef
+      "0.80": "3:50"
+      "0.90": "10:100"
+      "0.95": "20:200"
+      "0.99": "100:800"
+    job: 7017380                   # comm_replay/sbatch_pyramid_deep100m_8n.sh, step 1 (real runs);
+                                   # the job also ran 6 other candidate configs, not used
+
+  Harmony:
+    build: harmony with patches/instrumentation.patch
+    group_team: {group: 4, team: 4}
+    configs:                       # nprobe
+      "0.80*": 6                   # recall 0.788
+      "0.90": 14
+      "0.95": 28
+      "0.99": 96
+    jobs: {nprobe_6: 6961000, others: 6960833}
+
+  CoTra:
+    build: build-8p-prof (cotra with patches/instrumentation.patch); a second pass with the plain build
+           gives the reference QPS
+    configs:                       # ef
+      "0.80*": 18                  # recall 0.797
+      "0.90": 50
+      "0.95": 100
+      "0.99": 400
+    job: 6962171
+
+  DistributedANN*:
+    build: run_query_batch with per-phase profiling (barrier before every exchange)
+    chunk: 0
+    head_index: {k_head: 200, ef_head: 400}
+    configs:                       # BW:L:H
+      "0.80": "40:400:10"
+      "0.90": "128:1024:10"
+      "0.93*": "512:8192:20"       # highest recall reached (0.928)
+    job: 6975717                   # comm_replay/sbatch_replay_all_deep100m_8n.sh, step 2 (profiled runs)

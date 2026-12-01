@@ -1,0 +1,53 @@
+--- a/include/rdma/profiler.h
++++ b/include/rdma/profiler.h
+@@ -33,6 +33,17 @@
+       sum_timer[entry.first] += entry.second / cycles_to_units;
+     }
+ 
++    // parallel_timer: per-query timers (q_pre-stage, q_over_all) reach the per-thread
++    // profiler only as converted sum_timer entries (no raw rec_sum), so the per-machine
++    // aggregation used to drop them. Merge converted timers that have no raw counterpart
++    // (timers with a raw counterpart were already added above, so nothing is counted twice).
++    for (const auto& entry : other.sum_timer) {
++      auto raw = other.rec_sum.find(entry.first);
++      if (raw != other.rec_sum.end() && raw->second != 0) continue;
++      if (!sum_timer[entry.first]) sum_timer[entry.first] = 0.0;
++      sum_timer[entry.first] += entry.second;
++    }
++
+     return *this;
+   }
+ 
+--- a/include/rdma/rdma_comm.h
++++ b/include/rdma/rdma_comm.h
+@@ -434,7 +434,7 @@
+ 
+   // For task push from node task.
+   template <typename dist_t>
+-  void post_node_remote_task(TaskManager<dist_t> &tman) {
++  void post_node_remote_task(TaskManager<dist_t> &tman, Profiler *profiler = nullptr) {
+     auto *buf = send_write_buf.getLocal();
+ 
+     // post write task
+@@ -443,7 +443,9 @@
+       // Send remote task & node.
+       if (tman.task_queue[m].size() > 0 || tman.node_task_queue[m].size() > 0) {
+ #ifdef PROFILER
+-        profiler->count("task_push");
++        // parallel_timer: the PROFILER build did not compile here (no profiler in scope);
++        // callers do not pass one, so only count when a profiler is given.
++        if (profiler) profiler->count("task_push");
+ #endif
+         uint32_t buf_id = get_write_send_buf(m);
+         uint64_t offset = 0;
+--- a/include/rdma/rdma_config.h
++++ b/include/rdma/rdma_config.h
+@@ -17,7 +17,7 @@
+ #define GROUP_SIZE (16)
+ // NOTE: MAX_READ_NUM is the max read num one thread cand send to one machine
+ #define MAX_READ_NUM (2 * GROUP_SIZE)
+-#define MAX_VEC_LEN (4096)  // >= 769 floats (MSMARCO 768-d + MIPS extra dim)
++#define MAX_VEC_LEN (2560)
+ // #define MAX_QUERYBUFFER_SIZE (32768)
+ // #define MAX_QUERYBUFFER_SIZE (8192)
+ #define MAX_QUERYBUFFER_SIZE (24576)

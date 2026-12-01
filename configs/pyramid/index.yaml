@@ -1,0 +1,32 @@
+# Pyramid* — index construction parameters used for the paper results.
+# Verified 2026-12-01 against the index files read by the query sweeps (jobs 7017365-7017379):
+# M / efConstruction / number of centroids read from the hnswlib headers of hnsw_meta and every
+# hnsw_slave*; MIPS n0 / R from the phase-A logs of every MIPS index.
+
+common:
+  num_centroid: 10000          # points in the base layer of the meta-HNSW
+  num_subhnsw: <nodes>         # one sub-HNSW (shard) per worker node: 4, 6 or 8
+  meta_hnsw:   {M: 32, ef_construction: 100}
+  sub_hnsw:    {M: 32, ef_construction: 100}
+  graph_partition:             # KaHIP kaffpa on the meta-HNSW bottom layer (hard-coded upstream)
+    tool: KaHIP
+    mode: STRONG
+    imbalance: 0.0065
+
+l2:                            # DEEP (apps/single_machine, then bug_<N>_k100 for the sub-HNSWs)
+  clustering: upstream Pyramid get_centroids on the full base set (num_centroid centroids)
+
+mips:                          # TTI, MSMARCO (apps/single_machine_mips, then bug_mips_<N>_k100 / bug_msm_<N>_k100)
+  clustering: spherical k-means (Faiss), niter 25, seed 1234, on a uniform sample of the base set
+  mips_sample_n0: 100000
+  mips_replica_r: 300          # each centroid's part also stores its top-R base vectors by inner product
+  meta_hnsw_metric: inner product
+
+# index directory used by each setup (relative to the dataset dir), for traceability
+indexes:
+  DEEP10M:    {4: index_4shard_m10k,      6: index_6shard_m10k,      8: index_8shard_m10k}
+  DEEP100M:   {4: index_4shard_m10k,      6: index_6shard_m10k,      8: index_8shard_m10k}
+  TTI10M:     {4: index_4shard_m10k_mips, 6: index_6shard_m10k_mips, 8: index_8shard_m10k_mips}
+  TTI100M:    {4: index_4shard_m10k_mips, 6: index_6shard_m10k_mips, 8: index_8shard_m10k_mips}
+  MSMARCO10M: {4: index_4shard_m10k_mips, 6: index_6shard_m10k_mips, 8: index_8shard_m10k_mips}
+  MSMARCO100M: OOM             # phase A runs out of memory on 512 GB nodes (jobs 6987704/06/08)

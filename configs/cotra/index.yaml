@@ -1,0 +1,33 @@
+# CoTra — index construction parameters used for the paper results.
+# Verified 2026-12-01 against the build log of every index read by the query runs (index files'
+# timestamps matched to the build jobs below); code defaults checked in src/index (original code).
+
+build:                         # tests/scala_index (--graph_type scalagraph_v3 --scala_v3), one process per node
+  num_partitions: <nodes>      # one graph partition per node (4, 6 or 8)
+  max_degree: 48               # -R, final merged graph
+  partition_degree: 32         # 2R/3, per-partition Vamana graphs before merging
+  Lbuild: 500                  # -L
+  alpha: 1.2                   # DiskANN default (not overridden)
+  replicas: 2                  # each vector is assigned to its 2 closest partitions, then merged/deduplicated
+  kmeans_sample: 500000 points # p_val = 500000 / n (balanced k-means on the sample)
+  search_dram_budget_gb: 100   # -B
+  build_dram_budget_gb: 120    # -M
+  threads: 32                  # -T / -t
+  top_index:                   # navigation graph replicated on every node
+    type: HNSW
+    sample_percent: 1%
+    M: 16
+    ef_construction: 200
+  metric:
+    DEEP: l2
+    TTI: mips
+    MSMARCO: mips
+
+# build job of each index (index dir under cotra/index/)
+jobs:
+  DEEP10M:     {4: 5930415 (deep10M), 6: 5930417 (deep10M_6p), 8: 6977527 (deep10M_8p)}
+  DEEP100M:    {4: 6977529, 6: 6975571, 8: "6889737 + 6899466 (top index)"}
+  TTI10M:      {4: 5930416 (tti10M), 6: 5930418 (tti10M_6p), 8: 6977528 (tti10M_8p)}
+  TTI100M:     {4: 6977530, 6: 6977531, 8: "6890450 + 6899467 (top index)"}
+  MSMARCO10M:  {4: 6987710, 6: 6987711, 8: 6987712}
+  MSMARCO100M: {4: 6987713, 6: 6975572, 8: 6973801}

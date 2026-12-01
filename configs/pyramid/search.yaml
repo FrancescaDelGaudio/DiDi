@@ -1,0 +1,28 @@
+# Pyramid* — query parameters used for the paper results (recall@10 / QPS curves).
+# Source: corrected sweeps, jobs 7017365-7017379 (logs/sweep_v2_fixed), submitted by
+# exp_eval/pyramid_fix/submit_pyramid_fix.sh. Every listed run completed (rc = 0).
+
+common:
+  k: 10
+  threads_per_process: 16      # sender: 15 routing + 1 sending thread; shard: 15 search + 1 receive/reply
+  processes: <nodes> + 2       # one shard per node, plus sender and receiver (co-located on the first 2 nodes)
+  num_centroid: 10000
+  # one run per (K, ef) pair; ef is used for both the meta-HNSW (sender_ef) and the sub-HNSWs (slave_ef)
+  # K = wakeup_rate = number of nearest centroids whose shards receive the query
+
+grids:
+  standard:                    # K:ef, 30 runs
+    - ["1:50", "1:100", "1:200", "1:400"]
+    - ["3:50", "3:100", "3:200", "3:400"]
+    - ["5:50", "5:100", "5:200", "5:400"]
+    - ["10:50", "10:100", "10:200", "10:400"]
+    - ["20:50", "20:100", "20:200", "20:400"]
+    - ["50:50", "50:100", "50:200", "50:400"]
+    - ["100:50", "100:100", "100:200", "100:400", "100:800", "100:1600"]
+
+setups:                        # standard grid + extra runs
+  DEEP10M:     {4: {extra: []}, 6: {extra: []}, 8: {extra: []}}
+  DEEP100M:    {4: {extra: []}, 6: {extra: []}, 8: {extra: []}}
+  TTI10M:      {4: {extra: []}, 6: {extra: []}, 8: {extra: []}}
+  TTI100M:     {4: {extra: ["100:3200", "100:6400"]}, 6: {extra: ["100:3200", "100:6400"]}, 8: {extra: []}}
+  MSMARCO10M:  {4: {extra: ["100:3200"]}, 6: {extra: ["100:3200"]}, 8: {extra: ["100:3200"]}}

@@ -1,0 +1,43 @@
+# DistributedANN* — query parameters used for the paper results (recall@10 / QPS curves).
+# Generated 2026-12-01 from the plotted points and checked against the k=10 SWEEP_SUMMARY lines of the
+# query logs (run_query_batch): every listed (BW, H, L) triple was run and is plotted.
+
+common:
+  k: 10
+  mode: batch                  # queries answered in batches, every rank orchestrates its share
+  threads_per_rank: 16
+  ranks: <nodes>               # one KV shard + orchestrator + scoring service per rank
+  head_index: {k_head: 200, ef_head: 400}   # entry points from the in-memory head index
+  chunk:                       # queries per batch (0 = all queries in one batch)
+    DEEP: 0
+    TTI: 1000
+  # BW = beam width (candidates expanded per round), H = max beam-search rounds, L = candidate list size
+
+grids:
+  deep10m: &deep10m            # BW x H, with L = max(400, BW)
+    BW: [8, 16, 32, 64, 128, 256, 512, 1024, 2048]
+    H: [10, 20]
+    L: max(400, BW)
+  tti10m: &tti10m              # full grid, 72 runs
+    BW: [64, 128, 256, 512, 1024, 2048]
+    H: [10, 20, 40]
+    L: [2048, 4096, 8192, 16384]
+  tti100m: &tti100m            # full grid, 16 runs
+    BW: [64, 256, 1024, 2048]
+    H: [20, 40]
+    L: [4096, 16384]
+  deep100m:                    # 33 runs, "BW:H:L" (same list on 4, 6 and 8 nodes)
+    runs: ["32:10:400", "64:10:400", "96:10:400", "128:10:1024", "128:10:2048", "128:10:4096", "128:10:8192", "128:20:1024", "128:20:2048", "128:20:4096", "128:20:8192", "256:10:1024", "256:10:2048", "256:10:4096", "256:10:8192", "256:20:1024", "256:20:2048", "256:20:4096", "256:20:8192", "512:10:1024", "512:10:2048", "512:10:4096", "512:10:8192", "512:20:1024", "512:20:2048", "512:20:4096", "512:20:8192", "1024:20:8192", "1024:32:8192", "2048:20:8192", "2048:32:8192", "4096:20:8192", "4096:32:8192"]
+
+setups:
+  DEEP10M:  {4: deep10m, 6: deep10m, 8: deep10m}
+  DEEP100M: {4: deep100m, 6: deep100m, 8: deep100m}
+  TTI10M:   {4: tti10m, 6: tti10m, 8: tti10m}
+  TTI100M:  {4: tti100m, 6: tti100m, 8: tti100m}
+  MSMARCO10M: not evaluated     # dropped after TTI (index built, queries cancelled)
+
+sources:
+  DEEP10M:  {4: job 6963756, 6: job 6963757, 8: job 6987645}
+  TTI10M:   {4: job 6963449, 6: job 6963450, 8: job 6987646}
+  DEEP100M: {4: "jobs 6981267, 6984106, 6987647-49, 6994588-90", 6: "jobs 6987650-53", 8: "jobs 6923907, 6963447, 6963448"}
+  TTI100M:  {4: "jobs 6987654-55", 6: "jobs 6987656-57", 8: "jobs 6987658-59"}

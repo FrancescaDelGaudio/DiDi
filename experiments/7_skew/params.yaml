@@ -1,0 +1,46 @@
+# Fig. 12 — QPS under spatial query skew (DEEP100M, 8 nodes).
+# Verified 2026-12-01: generation parameters from the hot-set spec / regions.json / job 7006138 log;
+# the assembly seeds re-derived by regenerating the query selection and matching source.npy of every
+# workload; configurations from skew/workloads/submit_skew_runs.sh (MODE=full); figure data from
+# skew/collect_skew.py and skew/plot_skew_panels.py (pfam panels).
+
+workloads:                         # experiments/7_skew/skewgen.py
+  regions:                         # skewgen.py region (job 7006138)
+    kmeans: {C: 16, train_sample_base_vectors: 1000000, iters: 25, init: "k-means++ on 50000 points"}
+    learn_sample: 4000000          # learn-set vectors assigned to the regions
+    rng: 2026
+    hot_region: {name: r1a, cluster: 0, base_fraction: 0.0846}
+    hot_queries: 10000 learn-set vectors drawn inside cluster 0
+  assemble:                        # skewgen.py assemble: p * 10k hot + (1 - p) * 10k original queries, shuffled
+    queries: 10000                 # original queries = DEEP query.public.10K
+    p: [0.25, 0.5, 0.75, 1.0]      # p = 0 is the original workload
+    runs:
+      - {plan: plan_r1a.json,  rng: 11, workloads: [r1a_p50, r1a_p90, r1a_p100]}   # p90 not in the paper
+      - {plan: plan_v2_p.json, rng: 25, workloads: [r1a_p25, r1a_p75]}
+    hot_prefixes: nested           # workload p uses the first p*10k hot queries of the same hot set
+  ground_truth: brute-force top-100 per workload (skewgen.py gt)
+  difficulty_check:                # skewgen.py check (job 7006322): mean distance to the 1st NN
+    original: 0.510
+    r1a_hot: 0.533                 # +4.5%, within the 5% criterion
+
+runs:                              # identical indexes and configurations as the DEEP100M-8n curves
+  configs:                         # = configs/<system>/search.yaml, DEEP100M, 8 nodes
+    GP-ANN*: ["1:50", "1:70", "1:150", "2:50", "3:50", "8:50", "2:150", "3:150", "4:150", "3:250", "8:250", "4:400"]
+    Pyramid*: standard grid of configs/pyramid/search.yaml (30 K:ef runs)
+    Harmony: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+    CoTra: [3, 4, 5, 6, 8, 10, 15, 20, 30, 40, 50, 70, 100, 150, 200, 250, 300, 400, 500, 600, 700]
+    DistributedANN*: deep100m list of configs/distributedann/search.yaml (33 BW:H:L runs)
+  uniform_baseline:                # p = 0 curve = per-configuration median of 3 measurements
+    - original curve runs (GP 6963444 + 6961001/6960834, Pyramid 7017370, Harmony 6919311,
+      CoTra 6911862, DA 6923907/6963447/6963448)
+    - uniform_rep1 (jobs 7015780-86, Harmony 7015782; Pyramid 7026476)
+    - uniform_rep2 (Harmony 7015789; GP, CoTra, DA, Pyramid from 7026466-70, 7026477)
+  jobs:
+    r1a_p25:  "7015755-61 (Harmony 7015757); Pyramid 7026471"
+    r1a_p50:  "7007050-56 (Harmony 7007052 + 7007280); Pyramid 7026472"
+    r1a_p75:  "7015762-68 (Harmony 7015764); Pyramid 7026473"
+    r1a_p100: "7007066-72 (Harmony 7007068); Pyramid 7026475"
+
+figure:
+  comparison: same configuration (each config placed at its recall on the uniform workload)
+  y_axis: linear

@@ -1,0 +1,33 @@
+# Harmony — index construction parameters used for the paper results.
+# Verified 2026-12-01: nlist and dimension read from the header of every index file loaded by the
+# query runs; k-means parameters from src/Index.cpp (original code, Index::train with faiss=false).
+# The index does not depend on the number of nodes: one index per dataset.
+
+build:                         # ./build-harmony/bin/query ... --train_only (single rank)
+  nlist: floor(sqrt(nb))       # 3162 for 10M, 10000 for 100M (values in the files)
+  opt_levels: 0
+  sub_nprobe_ratio: 1
+  kmeans:                      # Harmony's own Clustering (not Faiss)
+    niter: 20
+    seed: 6666
+    max_points_per_centroid: 256   # training sample = nlist * 256 points
+  metric:
+    DEEP: l2
+    TTI: ip
+    MSMARCO: ip
+
+# nlist actually stored in the index files
+nlist:
+  DEEP10M: 3162
+  TTI10M: 3162
+  MSMARCO10M: 3162
+  DEEP100M: 10000
+  TTI100M: 10000
+  MSMARCO100M: OOM             # training runs out of memory (job 6987688)
+
+index_files:                   # relative to the dataset directory
+  DEEP10M: DEEP/index/index_nlist_4096_opt_0_subNprobeRatio_1.index
+  TTI10M: TTI/index/index_nlist_4096_opt_0_subNprobeRatio_1.index
+  DEEP100M: DEEP100M/index/index_nlist_10000_opt_0_subNprobeRatio_1.index
+  TTI100M: TTI100M/index/index_nlist_10000_opt_0_subNprobeRatio_1.index    # job 6977564
+  MSMARCO10M: MSMARCO10M/index/index_nlist_4096_opt_0_subNprobeRatio_1.index  # job 6982197

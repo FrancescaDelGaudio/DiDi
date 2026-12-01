@@ -1,0 +1,32 @@
+# Fig. 10 — MPI vs native RDMA with the same protocol (GP-ANN*, Pyramid*), DEEP100M, 8 nodes.
+# The RDMA builds replace only the transport of the query phase (GP_RDMA / PYR_RDMA, raw ibverbs on
+# mlx5_0); search algorithms, messages and protocol are unchanged; recall is identical.
+# All runs are single-pass (one batch of 10,000 queries per process), like the paper curves.
+# Verified 2026-12-01 against the job logs and docs/plot_{gp,pyr}_rdma_comm_replay.py,
+# docs/plot_curves_mpi_vs_rdma.py.
+
+setup: {dataset: DEEP100M, nodes: 8, k: 10, threads_per_node: 16}
+
+systems:
+  GP-ANN*:
+    builds: {mpi: build_ab_mpi_np<p>, rdma: build_ab_rdma_np<p>}   # gp-ann with -DGP_RDMA for rdma
+    rdma_ring_mb_per_peer: 128
+    configs: ["1:70", "3:50", "2:150", "4:400"]                 # nprobe:ef
+    panel_b_comm_only:                                          # Fig. 10b
+      mode: comm-only (GP_COMM_ONLY=1), first batch of each run
+      repeats: 3                                                # median; MPI at 0.95 has 2 (one run failed)
+      metric: communication time of the last router
+      job: 6996535                                              # sbatch_ab_batches_deep100M_k8.sh, BATCHES=11 COMM_ONLY=1
+    panel_a_qps:                                                # Fig. 10a
+      mode: real runs, first batch, MPI and RDMA alternated (ABBA)
+      jobs: [6987766, 6994617]                                  # 5 reps each; median of the first batches
+
+  Pyramid*:
+    builds: {mpi: build_ab_mpi/bug_8_k10, rdma: build_ab_rdma/bug_8_k10}   # pyramid with -DPYR_RDMA for rdma
+    rdma_ring_mb_per_peer: 16
+    configs: ["3:50", "10:100", "20:200", "100:800"]            # K:ef
+    real_runs: {repeats: 6, order: ABBA}                        # Fig. 10a, median of 6
+    comm_only: {repeats: 3, metric: sender MPI_Send time}       # Fig. 10c, median of 3
+    rankfile: shard ranks slot=0-127; sender / receiver share the first two nodes with slot=0-63 / 64-127
+    job: 7017381                                                # script/sbatch_ab_mpi_rdma_deep100m_8n.sh
+                                                                # (ran 10 candidate configs; the 4 above are used)

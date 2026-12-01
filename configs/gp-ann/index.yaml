@@ -1,0 +1,58 @@
+# GP-ANN* — index construction parameters used for the paper results.
+# Verified 2026-12-01: partition parameters from the Partition logs, eps re-derived from the partition
+# files (largest shard = (1 + eps) * n / k exactly), HNSW M / efConstruction read from the headers of
+# every routing index and of the cached shard indexes, code defaults checked in the source that the
+# binaries were compiled from (src/defs.h unchanged since 2026-04-23, binaries 2026-10-11..14).
+
+# 1) Partition (./Partition <base> <out> <k> GP default <overlap> fixed-machines-mode <memory budget>)
+partition:
+  method: GP                     # overlapping graph partitioning (OGP) of an approximate kNN graph
+  num_shards: <nodes>            # 4, 6 or 8
+  overlap: 0.2                   # requested overlap
+  mode: fixed-machines-mode      # exactly <nodes> shards; overlap bounded by the eps capacity
+  kaminpar: default              # KaMinPar default preset (not "strong")
+  epsilon:                       # PARTITION_EPS, max shard size = (1 + eps) * n / k
+    10M: 0.05
+    100M: 0.35
+  memory_budget_gb:
+    10M: 110
+    100M: 200
+  knn_graph:                     # ApproximateKNNGraphBuilder defaults (non-strong preset)
+    degree: 10
+    repetitions: 3
+    fanout: 3
+    max_cluster_size: 5000
+    seed: 555
+
+# realised overlap (assignments / n - 1), computed from the partition files; report this in the paper
+realised_overlap:
+  DEEP10M:    {4: 0.050, 6: 0.050, 8: 0.050}
+  TTI10M:     {4: 0.050, 6: 0.047, 8: 0.046}
+  MSMARCO10M: {4: 0.050, 6: 0.030, 8: 0.049}
+  DEEP100M:   {4: 0.110, 6: 0.186, 8: 0.093}
+  TTI100M:    {4: 0.046, 6: 0.098, 8: 0.068}
+
+# 2) Routing index (./QueryAttribution ... GP <k>): KMeans-tree router (KRT) indexed with HNSW
+routing:
+  krt:
+    budget: n / num_shards       # routing points per shard
+    num_centroids: 64
+    min_cluster_size: 250
+  hnsw: {M: 32, ef_construction: 200, seed: 500}
+
+# 3) Shard index (built by DistributedBench at start-up; cached for 100M k4/k6)
+shard_hnsw: {M: 32, ef_construction: 200, seed: 555}
+
+metric:
+  DEEP: L2                       # build_np<p>
+  TTI: inner product             # build_mips_np<p> (MIPS_DISTANCE)
+  MSMARCO: inner product
+
+# partition jobs (traceability)
+jobs:
+  DEEP10M:    {4: 6840257, 6: 6843805, 8: 6977532}
+  TTI10M:     {4: 6843842, 6: 6843845, 8: 6977534}
+  MSMARCO10M: {4: 6982199, 6: 6982201, 8: 6982203}
+  DEEP100M:   {4: 6977536, 6: 6977540, 8: 6889504}
+  TTI100M:    {4: 6977538, 6: 6977542, 8: 6890706}
+  MSMARCO100M: OOM               # router training runs out of memory (jobs 6994580/82/84)

@@ -1,0 +1,20 @@
+# Fig. 5 — recall@10 vs QPS; Fig. 6 — communication volume per query.
+# Runs: configs/<system>/search.yaml on the indexes of configs/<system>/index.yaml.
+# Fig. 5 plots the Pareto front of each sweep; Fig. 6 uses configs/operating_points.yaml (bytes column).
+
+fig5:
+  datasets: [DEEP10M, DEEP100M, TTI10M, TTI100M, MSMARCO10M]
+  nodes: [4, 6, 8]
+  front: Pareto front of (recall@10, QPS) over all configurations of the sweep
+
+fig6:
+  setups: [DEEP10M-8n, DEEP100M-8n]
+  targets: [0.80, 0.90, 0.95, 0.99]
+  bytes_per_query:                 # inter-node payload (definitions of exp_eval/docs/load_comm_tables.py)
+    GP-ANN*: remote requests x (request (4d + 20 B) + response (8k + 24 B))
+    Pyramid*: task messages x task size + result messages x result size (all MPI messages)
+    Harmony: >
+      estimate: partial distances inside teams (4 B per compared vector) + broadcast of queries,
+      probe lists and heap tops to every worker + per-team result heaps (12 B per neighbour)
+    CoTra: RDMA bytes written + read, summed over nodes (comm_sum)
+    DistributedANN*: measured remote request + response bytes (network bytes/query, remote only)

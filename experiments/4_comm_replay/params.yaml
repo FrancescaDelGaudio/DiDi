@@ -1,0 +1,55 @@
+# Fig. 8-9, Table 3 — communication split (transfer / protocol / waiting) by replay.
+# DEEP100M, 8 nodes, same configurations as experiments/3_time_breakdown/params.yaml.
+# CoTra uses native RDMA and is not replayed.
+#
+#   C_real   = T - routing - search - merge                (from the real runs of the breakdown)
+#   C_replay = communication-only replay: local search replaced by same-size dummy results
+#   T_MPI / T_RDMA = transfer-only replay of the logged messages (transport_replay), MPI vs raw verbs
+#   transfer = T_MPI ; protocol = C_replay - T_MPI ; waiting = C_real - C_replay
+#   RDMA gain on transfer = T_MPI - T_RDMA
+#   Table 3 bounds: Amdahl 1/(1-s) - 1 with s = share of the component (no cap)
+# Verified 2026-12-01 against the job logs and docs/plot_subfigs_comm.py.
+
+setup: {dataset: DEEP100M, nodes: 8, k: 10, threads_per_node: 16}
+
+transport_replay:                  # experiments/4_comm_replay/transport_replay.cpp
+  passes: 7                        # pass 0 = warm-up; then MPI and RDMA passes alternate (ABBA)
+  link_gbps: 100
+  mpi: Open MPI 4.1.1 over UCX (mlx5_0)
+
+systems:
+  GP-ANN*:
+    real_runs: {job: 6976103, repeats: 5}            # same as the breakdown
+    comm_only_replay:                                # GP_COMM_ONLY=1 (DistributedBench without local search)
+      repeats: 3
+      metric: communication time of the rank that finishes routing last
+    transfer_replay: {trace: gen_trace_gp.py}
+    configs: ["1:70", "3:50", "2:150", "4:400"]      # nprobe:ef
+    job: 6975717                                     # comm_replay/sbatch_replay_all_deep100m_8n.sh (steps 1, 4-5)
+
+  Pyramid*:
+    real_runs: {job: 7017380, repeats: 5}
+    comm_only_replay:                                # PYR_COMM_ONLY=1 (build_rep/bug_8_k10)
+      repeats: 3
+      metric: sender MPI_Send time
+    transfer_replay: {trace: gen_trace_pyramid.py}
+    configs: ["3:50", "10:100", "20:200", "100:800"] # K:ef
+    rankfile: shard ranks slot=0-127; sender / receiver share the first two nodes with slot=0-63 / 64-127
+    job: 7017380                                     # comm_replay/sbatch_pyramid_deep100m_8n.sh
+
+  Harmony:
+    real_runs: {jobs: [6961000, 6960833]}            # same as the breakdown
+    comm_only_replay:                                # bench/harmony_comm_replay (instrumentation patch)
+      passes: 6                                      # first = warm-up
+      note: complete replay = transfer-only, so protocol = 0
+    transfer_replay: {trace: gen_trace_harmony.py}
+    configs: [6, 14, 28, 96]                         # nprobe
+    job: 6975717                                     # steps 3-5
+
+  DistributedANN*:
+    real_runs: profiled runs of job 6975717 (barrier before every exchange, mean rank)
+    protocol: per-round Allreduce reproduced by the replay
+    other: exchange time not reproduced by the replay + time outside the profiled phases
+    transfer_replay: {trace: "--dump_sizes of run_query_batch"}
+    configs: ["40:400:10", "128:1024:10", "512:8192:20"]   # BW:L:H
+    job: 6975717                                     # step 2 (profiled runs), steps 4-5 (replays)

@@ -1,0 +1,53 @@
+# Harmony — query parameters used for the paper results (recall@10 / QPS curves).
+# Generated 2026-12-01 from the plotted points and checked against the query logs
+# (Harmony/slurm_script/log): for each nprobe the most recent completed k=10 run is the plotted one.
+
+common:
+  k: 10
+  mode: group
+  block: 5
+  cache: true                  # load the trained index, do not retrain
+  omp_threads_per_rank: 16     # OMP_PROC_BIND=spread
+  ranks: <nodes> + 1           # workers + coordinator (co-located)
+  group_team:                  # --group / --team (team size 2 in all setups)
+    4: {group: 2, team: 2}
+    6: {group: 4, team: 3}
+    8: {group: 4, team: 4}
+
+# nprobe values (one run each)
+setups:
+  DEEP10M:
+    4: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384]
+    6: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384]
+    8: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+  DEEP100M:
+    4: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+    6: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+    8: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+  TTI10M:
+    4: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384]
+    6: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384]
+    8: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384]
+  TTI100M:
+    4: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64]
+    6: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+    8: [1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128]
+  MSMARCO10M: not evaluated     # dropped after TTI (index built, queries cancelled)
+
+sources:
+  DEEP10M:
+    4: "jobs 6918907, 6919307, 6920456"
+    6: "jobs 6918908, 6919308"
+    8: "job 6981281"
+  TTI10M:
+    4: "jobs 6918909, 6919309"
+    6: "jobs 6918910, 6919310, 6920458"
+    8: "job 6981282"
+  DEEP100M:
+    4: "job 6981283"
+    6: "job 6981284"
+    8: "job 6919311"
+  TTI100M:
+    4: "job 6981285"
+    6: "job 6981286"
+    8: "jobs 6981287, 6987660"

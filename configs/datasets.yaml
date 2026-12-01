@@ -1,0 +1,80 @@
+# Input files of every dataset, as each system reads them, relative to $DATA_DIR.
+# Paths are the ones used for the paper runs (DATA_DIR = vectors directory of the cluster);
+# datasets/ produces the same layout.
+#
+# fbin  : [n:int32][d:int32][n*d float32]
+# fvecs : per vector [d:int32][d float32]
+# gt    : bigann-style [nq:int32][k:int32][ids int32][dists float32]
+# gt_cotra : CoTra ground-truth format (convert_gt100m_iddist_to_cotra.py)
+# gt_lshbox: Pyramid ground-truth format (k = 10)
+# harmony  : Harmony benchmark directory $DATA_DIR/<name>/{origin,index,result}
+
+DEEP10M:
+  dim: 96
+  metric: l2
+  num_queries: 10000
+  base_fbin: DEEP/base.10M.fbin
+  base_fvecs: DEEP/generated_deep_files/pyramid/base.fvecs
+  query_fbin: DEEP/query.public.10K.fbin
+  gt: DEEP/computedGT_deep10M_10kqueries_k100_faiss.bin
+  gt_cotra: DEEP/computedGT_deep10M_10kqueries_k100_cotra.bin
+  pyramid_dir: DEEP/generated_deep_files/pyramid        # base.fvecs, query.fvecs, gt_k10.lshbox
+  harmony: DEEP
+
+DEEP100M:
+  dim: 96
+  metric: l2
+  num_queries: 10000
+  base_fbin: DEEP/base.100M.fbin
+  base_fvecs: DEEP/base.100M.fvecs
+  query_fbin: DEEP/query.public.10K.fbin
+  gt: DEEP/GT.100M.bin
+  gt_cotra: DEEP/computedGT_deep100M_10kqueries_k100_cotra.bin
+  pyramid_dir: DEEP/pyramid_100M
+  harmony: DEEP100M
+
+TTI10M:
+  dim: 200
+  metric: ip
+  num_queries: 10000
+  base_fbin: TTI/yangt2i10M.fbin
+  base_fvecs: TTI/base.fvecs
+  query_fbin: TTI/yangt2iquery10K.fbin
+  gt: TTI/computedGT_tti10M_10kqueries_k100_faiss.bin
+  gt_cotra: TTI/computedGT_tti10M_10kqueries_k100_cotra.bin
+  pyramid_dir: TTI
+  harmony: TTI
+
+TTI100M:
+  dim: 200
+  metric: ip
+  num_queries: 10000
+  base_fbin: TTI/base.100M.fbin
+  base_fvecs: TTI/base.100M.fvecs
+  query_fbin: TTI/yangt2iquery10K.fbin
+  gt: TTI/computedGT_tti100M_10kqueries_k100.bin
+  gt_cotra: TTI/computedGT_tti100M_10kqueries_k100_cotra.bin
+  pyramid_dir: TTI/pyramid_100M
+  harmony: TTI100M
+
+MSMARCO10M:
+  dim: 768
+  metric: ip
+  num_queries: 9376
+  base_fbin: MSMARCOWebSearch/base.10M.fbin
+  base_fvecs: MSMARCOWebSearch/base.10M.fvecs
+  query_fbin: MSMARCOWebSearch/query.fbin
+  gt: MSMARCOWebSearch/computedGT_msmarco10M_9376q_k10.bin
+  gt_cotra: MSMARCOWebSearch/computedGT_msmarco10M_9376q_k10_cotra.bin
+  pyramid_dir: MSMARCOWebSearch/pyramid_10M
+  harmony: MSMARCO10M
+
+MSMARCO100M:
+  dim: 768
+  metric: ip
+  num_queries: 9376
+  base_fbin: MSMARCOWebSearch/base.100M.fbin
+  base_fvecs: MSMARCOWebSearch/base.100M.fvecs
+  query_fbin: MSMARCOWebSearch/query.fbin
+  gt: MSMARCOWebSearch/computedGT_msmarco100M_9376q_k10.bin
+  gt_cotra: MSMARCOWebSearch/computedGT_msmarco100M_9376q_k10_cotra.bin

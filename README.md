@@ -1,0 +1,113 @@
+# DiDi: Dissecting Distributed Vector Search
+
+Code, configurations, and experiment scripts for the paper
+*DiDi: Dissecting Distributed Vector Search* (Del Gaudio, Azizi, Palpanas).
+
+## Repository layout
+
+```
+DiDi/
+├── env.example.sh             # paths, external dependencies, compiler / MPI per system
+├── systems/                   # the five systems (see systems/README.md)
+│   ├── gp-ann/  pyramid/  distributedann/  cotra/  harmony/
+│   └── build_all.sh           # builds every binary used by the experiments
+├── datasets/                  # download, subsampling, ground truth
+├── configs/
+│   ├── datasets.yaml          # input files of every dataset, as each system reads them
+│   ├── <system>/index.yaml    # index-construction parameters
+│   ├── <system>/search.yaml   # search configurations of the recall / QPS sweeps
+│   └── operating_points.yaml  # configuration of every recall target (Fig. 6, Fig. 11)
+└── experiments/
+    ├── common/                # launchers (launch.sh), config resolver (didi.py), log parsers
+    ├── 1_index_construction/  # Fig. 4, Table 2
+    ├── 2_search_performance/  # Fig. 5, Fig. 6
+    ├── 3_time_breakdown/      # Fig. 7
+    ├── 4_comm_replay/         # Fig. 8-9, Table 3
+    ├── 5_native_rdma/         # Fig. 10
+    ├── 6_load_balance/        # Fig. 11
+    └── 7_skew/                # Fig. 12
+```
+
+Every experiment folder has `run.sh` (launches the runs inside a Slurm allocation, with `mpirun` / `srun`),
+`slurm.sbatch` (template that calls `run.sh`), `collect.py` (parses the logs into the CSV of the figure)
+and, where needed, `params.yaml` (configurations and repeats specific to the experiment).
+`run.sh --dry-run` prints the commands without running them.
+
+## Hardware and software used in the paper
+
+- Nodes: 2× AMD EPYC 7H12 (128 cores), 512 GB RAM; up to 8 nodes; 100 Gb/s InfiniBand
+- Open MPI over UCX: 4.1.1 (GP-ANN*, Harmony, DistributedANN*), 4.1.8 (Pyramid*); CoTra uses native RDMA
+- 16 threads per process for every search
+
+## Reproducing the experiments
+
+```bash
+cp env.example.sh env.sh && $EDITOR env.sh      # paths, dependencies, toolchains
+./systems/build_all.sh                          # all binaries -> $BUILD_DIR
+
+# datasets (official files, subsets, exact ground truth, every system's format) -> $DATA_DIR
+for d in DEEP10M DEEP100M TTI10M TTI100M MSMARCO10M MSMARCO100M; do
+  sbatch datasets/prepare.sbatch all $d
+done
+sbatch datasets/prepare.sbatch learn                  # DEEP learn set, only for Fig. 12
+python3 datasets/relative_contrast.py                 # Table 1 (median RC_100 on the 10M datasets)
+
+E=experiments
+# Fig. 4 / Table 2: one index per system, dataset and node count
+sbatch -N 8 $E/1_index_construction/slurm.sbatch --system cotra --dataset DEEP100M --nodes 8
+# Fig. 5 / 6: search sweeps on the same setups
+sbatch -N 8 $E/2_search_performance/slurm.sbatch --system cotra --dataset DEEP100M --nodes 8
+# Fig. 7 (DEEP100M, 8 nodes): gp-ann | pyramid | cotra | distributedann
+sbatch -N 8 $E/3_time_breakdown/slurm.sbatch --system pyramid
+# Fig. 8-9 / Table 3 (after Fig. 7): gp-ann | pyramid | distributedann
+sbatch -N 8 $E/4_comm_replay/slurm.sbatch --system pyramid
+# Fig. 10: gp-ann | pyramid
+sbatch -N 8 $E/5_native_rdma/slurm.sbatch --system pyramid
+# Fig. 12: generate the workloads once, then every system on every workload
+sbatch -N 1 $E/7_skew/slurm.sbatch --step workloads
+sbatch -N 8 $E/7_skew/slurm.sbatch --step runs --system pyramid --workload r1a_p50
+
+# tables of the figures (CSV in $OUTPUT_DIR/<experiment>/)
+for c in $E/{1_index_construction,2_search_performance,6_load_balance,3_time_breakdown,4_comm_replay,5_native_rdma,7_skew}/collect.py; do
+  python3 $c
+done
+```
+
+The breakdown (Fig. 7) and the communication split (Fig. 9, Table 3) of Harmony are not reproduced by
+these scripts.
+
+Requirements: Slurm, Open MPI, CMake, curl, Python 3 with PyYAML and NumPy.
+
+## Datasets
+
+| Dataset | Dim | Metric | Queries | Scales | Source |
+|---|---|---|---|---|---|
+| DEEP | 96 | L2 | 10,000 (ID) | 10M, 100M | Yandex DEEP (big-ann-benchmarks) |
+| TTI (Text-to-Image) | 200 | IP | 10,000 (OOD) | 10M, 100M | Yandex Text-to-Image (big-ann-benchmarks) |
+| MsMarco (Web Search) | 768 | IP | 9,376 (OOD) | 10M, 100M | MS MARCO Web Search, SimANS vectors |
+
+```bash
+source env.sh
+sbatch -t 1-00:00:00 datasets/prepare.sbatch all DEEP100M   # DEEP10M DEEP100M TTI10M TTI100M MSMARCO10M MSMARCO100M
+sbatch -t 04:00:00   datasets/prepare.sbatch learn          # DEEP learn set, only for experiments/7_skew
+python3 datasets/relative_contrast.py                       # Table 1 (relative contrast)
+```
+
+`prepare.py` downloads only the bytes it needs from the official files (subsets are prefixes, except
+DEEP10M, which is the official `base.10M.fbin`), takes the official ground truth where it exists
+(DEEP100M, TTI100M), computes the exact one otherwise (DEEP10M, TTI10M: top-100; MsMarco: top-10), and
+writes every input format of the five systems at the paths of `configs/datasets.yaml`.
+
+## Citation
+
+```bibtex
+@article{delgaudio2026didi,
+  title   = {DiDi: Dissecting Distributed Vector Search},
+  author  = {Del Gaudio, Francesca and Azizi, Ilias and Palpanas, Themis},
+  year    = {2026},
+  note    = {Under submission}
+}
+```
+
+The systems evaluated are the work of their authors; see `systems/README.md` for the original
+repositories, the commits our versions start from, and their licenses.

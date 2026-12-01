@@ -1,0 +1,47 @@
+# DistributedANN* — index construction parameters used for the paper results.
+# Verified 2026-12-01: step-1 parameters from meta.json of every index read by the query runs, step 2-6
+# parameters from the build logs (script/build_all.sbatch), PQ size and head-index M / efConstruction /
+# fraction re-read from the index files (pq_codebook.bin, head/head.hnsw, head/meta.json).
+
+steps:
+  1_clustering:                # bin/build_index: spherical k-means for ip, k-means for l2, SPANN-style replication
+    K: {10M: 32, 100M: 256}
+    kmeans_iter: 20
+    kmeans_tol: 1.0e-4
+    epsilon: 0.2               # a vector is also assigned to clusters within (1 + eps) x its closest distance
+    max_replicas: 3
+    replica_r: 0
+  2_cluster_graphs:            # bin/build_graph: one Vamana graph per cluster
+    R: 72
+    L: 100
+    alpha: 1.2
+    passes: 2
+  3_stitch:                    # bin/build_stitch: union of the replicas' neighbour lists, RobustPrune back to R
+    R: 72
+    alpha: 1.2
+  4_pq:                        # bin/build_pq: one global PQ codebook (asymmetric distances, queries not compressed)
+    m: 16
+    train_size: 100000
+    iters: 25
+  5_head_index:                # bin/build_head: HNSW over a random sample of the graph nodes
+    head_frac: 0.05
+    method: random
+    M: 16
+    ef_construction: 200
+  6_kvstore:                   # bin/build_kvstore: records (full vector, neighbour ids, PQ codes),
+    sharding: node-id hashing  # one in-memory shard per MPI rank
+    shards: <nodes>
+
+metric:
+  DEEP: l2
+  TTI: ip                      # graph, k-means, PQ and head on normalised vectors; scoring by exact inner product
+  MSMARCO: ip
+
+# index directory (under dann/) and build job of each setup
+jobs:
+  DEEP10M:     {4: "index_deep10m_k32, 6835660", 6: "index_deep10m_k32_w6, 6837150", 8: "index_deep10m_k32_w8, 6977557"}
+  TTI10M:      {4: "index_tti10m_k32_ipfix, 6838808", 6: "index_tti10m_k32_w6, 6838281", 8: "index_tti10m_k32_w8, 6977558"}
+  DEEP100M:    {4: "index_deep100m_k256_w4, 6977559", 6: "index_deep100m_k256_w6, 6977560", 8: "index_deep100m_k256_w8, 6890475"}
+  TTI100M:     {4: "index_tti100m_k256_w4, 6977561", 6: "index_tti100m_k256_w6, 6977562", 8: "index_tti100m_k256_w8, 6977563"}
+  MSMARCO10M:  {4: 6987714, 6: 6987715, 8: 6987716}
+  MSMARCO100M: {4: "6987717 + resume 6994585", 6: "6987718 + resume 6994586", 8: "6987719 + resume 6994587"}
