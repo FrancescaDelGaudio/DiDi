@@ -3,7 +3,7 @@
 Code, configurations, and experiment scripts for the paper
 *DiDi: Dissecting Distributed Vector Search* (Del Gaudio, Azizi, Palpanas).
 
-> 📄 **Appendix of the paper:** [DiDi_appendix.pdf](DiDi_appendix.pdf) (load-balancing and communication-volume graphs for all datasets and node counts, details on the evaluated methods).
+> 📄 **Appendix of the paper:** [DiDi_appendix.pdf](DiDi_appendix.pdf) (details on the evaluated methods; load-balancing and communication-volume graphs for all datasets and node counts; runtime breakdown, communication split / RDMA gain and throughput-gain bounds at every recall target).
 
 ## Evaluated systems
 
