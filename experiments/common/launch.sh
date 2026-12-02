@@ -174,10 +174,14 @@ cotra_setup() {  # NODES OUT: cluster conf + memcached on the leader (CoTra's bo
 cotra_build_index() (  # DATASET NODES
   local ds=$1 n=$2; load_kv dataset "$ds"; load_kv index cotra "$ds" "$n"
   local dir; dir=$(idx_dir cotra "$ds" "$n"); mkd "$dir"; cotra_setup "$n" "$dir"
+  local stamp; stamp=$(mktemp); trap 'rm -f "$stamp"' EXIT
+  # scala_index aborts at exit (std::system_error) after saving, also in the original runs (e.g. 6977527):
+  # success = top index, the last file it writes, rewritten by this run
   run srun -N "$n" -n "$n" --ntasks-per-node=1 --cpus-per-task="$BUILD_THREADS" --kill-on-bad-exit=1 "$(cotra_bin scala_index "$n")" \
     -d "${IB_DEVICE:-mlx5_0}" --config_file "$CONF_FILE" --graph_type scalagraph_v3 --data_type float \
     --dist_fn "$DIST_FN" --data_path "$BASE_FBIN" --index_path_prefix "$dir/merged_index" \
-    -R "$R" -L "$L" -B "$B" -M "$M" -T "$BUILD_THREADS" --scala_v3 -s "$MILLION" -t "$BUILD_THREADS"
+    -R "$R" -L "$L" -B "$B" -M "$M" -T "$BUILD_THREADS" --scala_v3 -s "$MILLION" -t "$BUILD_THREADS" || true
+  [[ "${DRY_RUN:-0}" == 1 || "$dir/merged_index_top.index" -nt "$stamp" ]] || { echo "cotra: index not written: $dir/merged_index_top.index" >&2; exit 1; }
 )
 
 cotra_search() (  # DATASET NODES OUT [ef]...   (one process launch sweeps all ef values: COTRA_EFS)
