@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Builds the third-party libraries that are not usually installed system-wide, into $DEPS_DIR:
+#
+#   faiss   Faiss 1.8.0 (sources bundled in systems/harmony/third_party/faiss), shared library,
+#           CPU only, generic optimisation level, BLAS = MKL      -> $FAISS_BUILD_DIR   (Pyramid*, CoTra)
+#   cotra   libaio 0.3.113, libevent 2.1.12, memcached 1.6.28, libmemcached 1.0.18, gperftools 2.15
+#                                                                 -> $COTRA_DEPS_PREFIX (CoTra)
+#
+# Same versions as the paper; every tarball is checked against its SHA-256.
+#
+#   ./systems/deps.sh            # both
+#   ./systems/deps.sh faiss      # one of them
+#
+# Needs: curl, tar, make, and the toolchains of env.sh (toolchain_faiss, toolchain_cotra).
+set -eo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${ROOT}/env.sh"
+JOBS="${JOBS:-16}"
+SRC="${DEPS_DIR}/src"
+mkdir -p "$SRC"
+
+fetch() {  # name url sha256 -> extracted directory under $SRC
+  local name=$1 url=$2 sum=$3 tgz="${SRC}/$1.tar.gz"
+  [[ -f "$tgz" ]] || curl -fL --retry 3 -o "$tgz" "$url"
+  echo "${sum}  ${tgz}" | sha256sum -c --quiet - || { echo "checksum mismatch: $tgz" >&2; exit 1; }
+  rm -rf "${SRC:?}/$name"; mkdir -p "${SRC}/$name"
+  tar -xzf "$tgz" -C "${SRC}/$name" --strip-components=1
+  echo "${SRC}/$name"
+}
+
+autotools() {  # source dir, configure args...
+  local d=$1; shift
+  (cd "$d" && ./configure --prefix="${COTRA_DEPS_PREFIX}" "$@" && make -j"$JOBS" && make install)
+}
+
+deps_faiss() {
+  toolchain_faiss
+  cmake -S "${FAISS_ROOT}" -B "${FAISS_BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+    -DFAISS_ENABLE_GPU=OFF -DFAISS_ENABLE_PYTHON=OFF -DFAISS_ENABLE_RAFT=OFF -DFAISS_ENABLE_C_API=OFF \
+    -DFAISS_OPT_LEVEL=generic -DBUILD_TESTING=OFF \
+    -DCMAKE_C_COMPILER="$(command -v gcc)" -DCMAKE_CXX_COMPILER="$(command -v g++)"
+  cmake --build "${FAISS_BUILD_DIR}" --target faiss -j"$JOBS"
+  test -f "${FAISS_BUILD_DIR}/faiss/libfaiss.so"
+}
+
+deps_cotra() {
+  toolchain_cotra
+  mkdir -p "${COTRA_DEPS_PREFIX}"
+  local d
+  d=$(fetch libaio-0.3.113 https://deb.debian.org/debian/pool/main/liba/libaio/libaio_0.3.113.orig.tar.gz \
+        2c44d1c5fd0d43752287c9ae1eb9c023f04ef848ea8d4aafa46e9aedb678200b)
+  (cd "$d" && make -j"$JOBS" prefix="${COTRA_DEPS_PREFIX}" && make install prefix="${COTRA_DEPS_PREFIX}")
+
+  d=$(fetch libevent-2.1.12-stable \
+        https://github.com/libevent/libevent/releases/download/release-2.1.12-stable/libevent-2.1.12-stable.tar.gz \
+        92e6de1be9ec176428fd2367677e61ceffc2ee1cb119035037a27d346b0403bb)
+  autotools "$d" --disable-shared --enable-static --disable-openssl
+
+  d=$(fetch memcached-1.6.28 https://memcached.org/files/memcached-1.6.28.tar.gz \
+        b1d02d7e9887d80f4885a024931c8bbe9c16d333200d2dcadde8597892c54855)
+  autotools "$d" --with-libevent="${COTRA_DEPS_PREFIX}"
+
+  d=$(fetch libmemcached-1.0.18 https://launchpad.net/libmemcached/1.0/1.0.18/+download/libmemcached-1.0.18.tar.gz \
+        e22c0bb032fde08f53de9ffbc5a128233041d9f33b5de022c0978a2149885f82)
+  sed -i 's/if (opt_servers == false)/if (!opt_servers)/' "$d/clients/memflush.cc"   # does not compile with gcc >= 7
+  autotools "$d" --disable-build-docs
+
+  d=$(fetch gperftools-2.15 https://github.com/gperftools/gperftools/releases/download/gperftools-2.15/gperftools-2.15.tar.gz \
+        c69fef855628c81ef56f12e3c58f2b7ce1f326c0a1fe783e5cae0b88cbbe9a80)
+  autotools "$d"
+}
+
+for s in ${@:-faiss cotra}; do
+  "deps_$s"
+done
+echo "dependencies installed in ${DEPS_DIR}"

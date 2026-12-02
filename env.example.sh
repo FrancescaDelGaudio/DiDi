@@ -11,9 +11,11 @@ export BUILD_DIR="${DIDI_ROOT}/build"     # binaries: $BUILD_DIR/<system>/<varia
 
 # ---------------------------------------------------------------- external dependencies
 export TBB_DIR=/path/to/oneapi/tbb/lib/cmake/tbb      # GP-ANN*
-export FAISS_ROOT=/path/to/faiss                       # Pyramid* (MIPS phase A), CoTra; library in $FAISS_ROOT/build-gcc10
+export DEPS_DIR="${DIDI_ROOT}/deps"                    # libraries built by systems/deps.sh
+export FAISS_ROOT="${DIDI_ROOT}/systems/harmony/third_party/faiss"   # Faiss 1.8.0 sources (Pyramid*, CoTra)
+export FAISS_BUILD_DIR="${DEPS_DIR}/faiss"             # its build (systems/deps.sh faiss)
 export COTRA_LINK_FLAGS=""                             # extra linker flags for CoTra (e.g. -L/-rpath of libstdc++)
-export COTRA_DEPS_PREFIX=/path/to/cotra-deps           # memcached, libmemcached, gperftools (CoTra)
+export COTRA_DEPS_PREFIX="${DEPS_DIR}/cotra"           # libaio, memcached, libmemcached, gperftools (systems/deps.sh cotra)
 export EIGEN_INCLUDE=/path/to/eigen3/include/eigen3    # Pyramid*
 export EIGEN3_ROOT=/path/to/eigen3                     # Harmony (uses $EIGEN3_ROOT/include)
 export MKLROOT="${MKLROOT:-/path/to/mkl}"               # Harmony, CoTra (Intel MKL; set by the MKL module)
@@ -29,6 +31,7 @@ toolchain_gp-ann()         { load_modules; module load gcc/11.3.0 cmake/3.29.1; 
 toolchain_pyramid()        { load_modules; module load gcc/15.3.0 openmpi/gcc-15.3.0/4.1.8 cmake/3.29.1; }
 toolchain_distributedann() { load_modules; module load gcc/10.3.0 openmpi/gcc-10.3.0/4.1.1 cmake/3.29.1; }
 toolchain_cotra()          { load_modules; module load gcc/10.3.0 cmake/3.29.1; }
+toolchain_faiss()          { load_modules; module load gcc/10.3.0 cmake/3.29.1 intel/20U4/mkl; }   # Faiss with MKL (systems/deps.sh)
 toolchain_harmony()        { load_modules; module load cmake/3.29.1 intel/20U4/mkl eigen/3.4.0 openmpi/gcc-10.3.0/4.1.1
                              export CC=/path/to/gcc13/bin/gcc CXX=/path/to/gcc13/bin/g++; }   # Harmony needs C++20 (gcc >= 13)
 toolchain_replay()         { load_modules; module load gcc/11.3.0; use_ompi_411; }

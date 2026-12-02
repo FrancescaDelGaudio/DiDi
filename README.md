@@ -66,13 +66,18 @@ and, where needed, `params.yaml` (configurations and repeats specific to the exp
 | CoTra | C++20 compiler, Boost ≥ 1.58 (serialization, iostreams, program_options, system, filesystem), Intel MKL and OpenMP (oneAPI), Faiss, libaio, memcached + libmemcached, gperftools (tcmalloc) | gcc 10.3 |
 | Harmony | C++20 compiler (gcc ≥ 13), Open MPI, OpenMP, Intel MKL, Eigen 3, GoogleTest | gcc 13, Open MPI 4.1.1, MKL 2020 U4 |
 
-Paths to these dependencies and the compiler / MPI modules of each system are set in `env.sh`
-(template: `env.example.sh`).
+Faiss 1.8.0 (Pyramid*, CoTra) and CoTra's libraries (libaio, libevent, memcached, libmemcached,
+gperftools) are built by `systems/deps.sh` into `$DEPS_DIR`, with the versions of the paper; Faiss from the
+sources in `systems/harmony/third_party/faiss`, the others from their official releases (checked by SHA-256).
+Harmony needs a C++20 compiler (gcc ≥ 13), set as `CC` / `CXX` in its toolchain (e.g. `conda install -c
+conda-forge gxx=13`). Paths to the other dependencies and the compiler / MPI of each system are set in
+`env.sh` (template: `env.example.sh`).
 
 ## Reproducing the experiments
 
 ```bash
 cp env.example.sh env.sh && $EDITOR env.sh      # paths, dependencies, toolchains
+./systems/deps.sh                               # Faiss + CoTra libraries -> $DEPS_DIR
 ./systems/build_all.sh                          # all binaries -> $BUILD_DIR
 
 # datasets (official files, subsets, exact ground truth, every system's format) -> $DATA_DIR

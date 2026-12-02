@@ -63,7 +63,7 @@ build_pyramid() {
   toolchain_pyramid
   local B="${BUILD_DIR}/pyramid" args=(-DBUILD_MPI_ONLY=ON -DCMAKE_C_COMPILER="$(command -v mpicc)" -DCMAKE_CXX_COMPILER="$(command -v mpicxx)"
         -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS="-I${EIGEN_INCLUDE} -include cstdint"
-        -DFAISS_INCLUDE_DIR="${FAISS_ROOT}" -DFAISS_LIBRARY="${FAISS_ROOT}/build-gcc10/faiss/libfaiss.so")
+        -DFAISS_INCLUDE_DIR="${FAISS_ROOT}" -DFAISS_LIBRARY="${FAISS_BUILD_DIR}/faiss/libfaiss.so")
   mkdir -p "$B"
   log "pyramid mpi"; cmake_build "${SYS}/pyramid" "$B/mpi" -- "${args[@]}"
   log "pyramid rdma"; cmake_build "${SYS}/pyramid" "$B/rdma" bug_8_k10 -- "${args[@]}" -DPYR_RDMA=ON
@@ -78,7 +78,7 @@ build_distributedann() {
 build_cotra() {
   toolchain_cotra
   local B="${BUILD_DIR}/cotra" args=(-DCMAKE_PREFIX_PATH="${COTRA_DEPS_PREFIX}" -DCOTRA_DEPS_PREFIX="${COTRA_DEPS_PREFIX}"
-        -DFAISS_ROOT="${FAISS_ROOT}" -DFAISS_BUILD_DIR="${FAISS_ROOT}/build-gcc10" -DGPERFTOOLS_ROOT="${COTRA_DEPS_PREFIX}"
+        -DFAISS_ROOT="${FAISS_ROOT}" -DFAISS_BUILD_DIR="${FAISS_BUILD_DIR}" -DGPERFTOOLS_ROOT="${COTRA_DEPS_PREFIX}"
         -DCMAKE_CXX_COMPILER="$(command -v g++)" -DCMAKE_C_COMPILER="$(command -v gcc)"
         -DCMAKE_EXE_LINKER_FLAGS="${COTRA_LINK_FLAGS:-}" -DCMAKE_SHARED_LINKER_FLAGS="${COTRA_LINK_FLAGS:-}")
   mkdir -p "$B"
