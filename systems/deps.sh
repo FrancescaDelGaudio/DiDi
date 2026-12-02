@@ -35,7 +35,11 @@ autotools() {  # source dir, configure args...
 
 deps_faiss() {
   toolchain_faiss
+  local mkl_lib="" d   # directory of the MKL loaded by the toolchain, recorded as rpath of libfaiss.so
+  for d in ${LD_LIBRARY_PATH//:/ }; do [[ -f "$d/libmkl_core.so" ]] && { mkl_lib=$d; break; }; done
+  [[ -n "$mkl_lib" ]] || { echo "MKL not found in LD_LIBRARY_PATH (toolchain_faiss)" >&2; exit 1; }
   cmake -S "${FAISS_ROOT}" -B "${FAISS_BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+    -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-rpath,${mkl_lib}" \
     -DFAISS_ENABLE_GPU=OFF -DFAISS_ENABLE_PYTHON=OFF -DFAISS_ENABLE_RAFT=OFF -DFAISS_ENABLE_C_API=OFF \
     -DFAISS_OPT_LEVEL=generic -DBUILD_TESTING=OFF \
     -DCMAKE_C_COMPILER="$(command -v gcc)" -DCMAKE_CXX_COMPILER="$(command -v g++)"
