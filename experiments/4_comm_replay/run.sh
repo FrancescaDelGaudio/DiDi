@@ -18,10 +18,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${OUTPUT_DIR}/4_comm_replay/${SYSTEM}"
 mapfile -t CFG < <($DIDI exp-runs 4 "$SYSTEM")
 mkd "${OUT}/traces"
-replay() {  # trace binary [mpirun placement...]
+replay() (  # trace binary [mpirun placement...]   (runs with the toolchain the binary was built with)
   local tr=$1 bin=$2; shift 2
-  runlog "${OUT}/replay_$(basename "$tr" .trace).log" mpirun "$@" "${BUILD_DIR}/replay/${bin}" "$tr" "$PASSES" 100
-}
+  set +u; if [[ $bin == transport_replay_pyramid ]]; then toolchain_pyramid; else toolchain_replay; fi >/dev/null 2>&1; set -u
+  runlog "${OUT}/replay_$(basename "$tr" .trace).log" mpirun "$@" -x LD_LIBRARY_PATH -x PATH "${BUILD_DIR}/replay/${bin}" "$tr" "$PASSES" 100
+)
 
 case "$SYSTEM" in
   gp-ann)

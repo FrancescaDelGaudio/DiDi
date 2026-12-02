@@ -96,7 +96,7 @@ pyramid_build_index() (  # DATASET NODES
   fi
   # phase B (N nodes + sender + receiver): one sub-HNSW per shard, all cores of every node
   pyr_rankfile "$n" "$out/rankfile.build" 0
-  run mpirun -np $((n + 2)) --rankfile "$out/rankfile.build" --bind-to none "$B/$(pyr_bin "$ds" "$n")" \
+  run mpirun -np $((n + 2)) --rankfile "$out/rankfile.build" --bind-to none -x LD_LIBRARY_PATH "$B/$(pyr_bin "$ds" "$n")" \
     --dim "$DIM" --num_centroid "$NUM_CENTROID" --num_subhnsw "$n" --wakeup_rate 10 \
     -b "$PYRAMID_DIR/base.fvecs" -q "$PYRAMID_DIR/query.fvecs" -g "$PYRAMID_DIR/gt_k10.lshbox" \
     --hnsw_dir "$out" --subset_dir "$out/subset" --centroids_file "$out/centroids" --cluster_file "$out/clusters" \
@@ -113,7 +113,7 @@ pyramid_search() (  # DATASET NODES OUT [K ef]...
   local r k ef x; apply_extra; x=$(extra_x)
   for r in "${runs[@]}"; do
     read -r k ef <<< "$r"
-    runlog "${out}/pyr_K${k}_ef${ef}.log" mpirun -np $((n + 2)) --rankfile "$out/rankfile" --bind-to none -x OMP_NUM_THREADS $x \
+    runlog "${out}/pyr_K${k}_ef${ef}.log" mpirun -np $((n + 2)) --rankfile "$out/rankfile" --bind-to none -x LD_LIBRARY_PATH -x OMP_NUM_THREADS $x \
       "${BUILD_DIR}/pyramid/${VARIANT:-mpi}/$(pyr_bin "$ds" "$n")" \
       --dim "$DIM" --num_centroid "$NUM_CENTROID" --num_subhnsw "$n" \
       -b "$PYRAMID_DIR/base.fvecs" -q "$q" -g "$gt" \
@@ -197,7 +197,7 @@ distributedann_build_index() (  # DATASET NODES
   local ds=$1 n=$2; load_kv dataset "$ds"; load_kv index distributedann "$ds" "$n"
   local dir B="${BUILD_DIR}/distributedann/release/bin"; dir=$(idx_dir distributedann "$ds" "$n"); mkd "$dir"
   export OMP_NUM_THREADS="${BUILD_THREADS:-8}"
-  local mpi=(mpirun -np "$n" --host "$(host_list "$n")" --map-by ppr:1:node --bind-to none -x OMP_NUM_THREADS)
+  local mpi=(mpirun -np "$n" --host "$(host_list "$n")" --map-by ppr:1:node --bind-to none -x LD_LIBRARY_PATH -x PATH -x OMP_NUM_THREADS)
   run "${mpi[@]}" "$B/build_index" --base_path "$BASE_FVECS" --index_dir "$dir" --K "$K" --kmeans_iter "$KMEANS_ITER" \
     --kmeans_tol "$KMEANS_TOL" --epsilon "$EPSILON" --max_replicas "$MAX_REPLICAS" --replica_r "$REPLICA_R" --metric "$METRIC"
   run "${mpi[@]}" "$B/build_graph" --base_path "$BASE_FVECS" --index_dir "$dir" --R "$R" --L "$L" --alpha "$ALPHA" \
@@ -218,7 +218,7 @@ distributedann_search() (  # DATASET NODES OUT [BW H L]...
   local r bw h l x; apply_extra; x=$(extra_x)
   for r in "${runs[@]}"; do
     read -r bw h l <<< "$r"
-    runlog "${out}/da_bw${bw}_h${h}_l${l}.log" mpirun -np "$n" --host "$(host_list "$n")" --map-by ppr:1:node --bind-to none -x OMP_NUM_THREADS $x \
+    runlog "${out}/da_bw${bw}_h${h}_l${l}.log" mpirun -np "$n" --host "$(host_list "$n")" --map-by ppr:1:node --bind-to none -x LD_LIBRARY_PATH -x PATH -x OMP_NUM_THREADS $x \
       "${BUILD_DIR}/distributedann/release/bin/run_query_batch" --index_dir "$dir" --query_path "$q" --gt_path "$gt" \
       --k 10 --L "$l" --BW "$bw" --H "$h" --k_head 200 --ef_head 400 --warmup 10 --num_queries 0 \
       --threads "$OMP_NUM_THREADS" --chunk "$chunk" ${DA_EXTRA_ARGS:-}

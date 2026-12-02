@@ -20,14 +20,16 @@ case "$SYSTEM" in
   *) echo "$SYSTEM: not part of this experiment" >&2; exit 1 ;;
 esac
 
-ab() {  # mode repeats
-  local mode=$1 reps=$2 rep v extra
+ab() {  # mode repeats   (per repeat and configuration: MPI and RDMA back to back, order alternated)
+  local mode=$1 reps=$2 rep c v extra
   for rep in $(seq 1 "$reps"); do
     local order=(mpi rdma); (( rep % 2 == 0 )) && order=(rdma mpi)
-    for v in "${order[@]}"; do
-      extra="GP_RDMA_RING_MB=${RING}"; [[ $mode == comm ]] && extra+=" ${COMM}=1"
-      local vv=$V_MPI; [[ $v == rdma ]] && vv=$V_RDMA
-      VARIANT=$vv EXTRA_ENV="$extra" "${SYSTEM}_search" "$DATASET" "$NODES" "${OUT}/${mode}/${v}/rep${rep}" "${CFG[@]}"
+    for c in "${CFG[@]}"; do
+      for v in "${order[@]}"; do
+        extra="GP_RDMA_RING_MB=${RING}"; [[ $mode == comm ]] && extra+=" ${COMM}=1"
+        local vv=$V_MPI; [[ $v == rdma ]] && vv=$V_RDMA
+        VARIANT=$vv EXTRA_ENV="$extra" "${SYSTEM}_search" "$DATASET" "$NODES" "${OUT}/${mode}/${v}/rep${rep}" "$c"
+      done
     done
   done
 }
