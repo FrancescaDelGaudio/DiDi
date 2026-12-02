@@ -23,13 +23,15 @@ export IB_DEVICE=mlx5_0                                # InfiniBand device (CoTr
 # ---------------------------------------------------------------- toolchains (one per system)
 # Each function loads the compiler / MPI used for that system in the paper.
 load_modules() { [[ -f /etc/profile.d/modules.sh ]] && source /etc/profile.d/modules.sh; module purge; }
-toolchain_gp-ann()         { load_modules; module load gcc/11.3.0 openmpi/gcc-10.3.0/4.1.1 cmake/3.29.1; }
+export OMPI_411_ROOT=/softs/openmpi/gcc-10.3.0/4.1.1   # Open MPI 4.1.1 used with gcc 11 (GP-ANN*, replay)
+use_ompi_411() { export PATH="${OMPI_411_ROOT}/bin:${PATH}" LD_LIBRARY_PATH="${OMPI_411_ROOT}/lib:${LD_LIBRARY_PATH:-}"; }
+toolchain_gp-ann()         { load_modules; module load gcc/11.3.0 cmake/3.29.1; use_ompi_411; }
 toolchain_pyramid()        { load_modules; module load gcc/15.3.0 openmpi/gcc-15.3.0/4.1.8 cmake/3.29.1; }
 toolchain_distributedann() { load_modules; module load gcc/10.3.0 openmpi/gcc-10.3.0/4.1.1 cmake/3.29.1; }
 toolchain_cotra()          { load_modules; module load gcc/10.3.0 cmake/3.29.1; }
 toolchain_harmony()        { load_modules; module load cmake/3.29.1 intel/20U4/mkl eigen/3.4.0 openmpi/gcc-10.3.0/4.1.1
                              export CC=/path/to/gcc13/bin/gcc CXX=/path/to/gcc13/bin/g++; }   # Harmony needs C++20 (gcc >= 13)
-toolchain_replay()         { load_modules; module load gcc/11.3.0 openmpi/gcc-10.3.0/4.1.1; }
+toolchain_replay()         { load_modules; module load gcc/11.3.0; use_ompi_411; }
 
 # ---------------------------------------------------------------- run-time
 export THREADS=16                          # threads per process (all systems)
