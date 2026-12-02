@@ -3,7 +3,7 @@
 #
 #   faiss   Faiss 1.8.0 (sources bundled in systems/harmony/third_party/faiss), shared library,
 #           CPU only, generic optimisation level, BLAS = MKL      -> $FAISS_BUILD_DIR   (Pyramid*, CoTra)
-#   cotra   libaio 0.3.113, libevent 2.1.12, memcached 1.6.28, libmemcached 1.0.18, gperftools 2.15
+#   cotra   libaio 0.3.113, libevent 2.1.12, memcached 1.6.28, libmemcached 1.0.18, gperftools 2.15, fmt 10.2.1
 #                                                                 -> $COTRA_DEPS_PREFIX (CoTra)
 #
 # Same versions as the paper; every tarball is checked against its SHA-256.
@@ -11,7 +11,7 @@
 #   ./systems/deps.sh            # both
 #   ./systems/deps.sh faiss      # one of them
 #
-# Needs: curl, tar, make, and the toolchains of env.sh (toolchain_faiss, toolchain_cotra).
+# Needs: curl, tar, unzip, make, and the toolchains of env.sh (toolchain_faiss, toolchain_cotra).
 set -eo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${ROOT}/env.sh"
@@ -72,6 +72,14 @@ deps_cotra() {
   d=$(fetch gperftools-2.15 https://github.com/gperftools/gperftools/releases/download/gperftools-2.15/gperftools-2.15.tar.gz \
         c69fef855628c81ef56f12e3c58f2b7ce1f326c0a1fe783e5cae0b88cbbe9a80)
   autotools "$d"
+
+  local zip="${SRC}/fmt-10.2.1.zip"   # fmt 10.2.1 (coromem)
+  [[ -f "$zip" ]] || curl -fL --retry 3 -o "$zip" https://github.com/fmtlib/fmt/archive/refs/tags/10.2.1.zip
+  echo "d368f9c39a33a3aef800f5be372ec1df1c12ad57ada1f60adc62f24c0e348469  ${zip}" | sha256sum -c --quiet -
+  rm -rf "${SRC:?}/fmt-10.2.1"; (cd "$SRC" && unzip -q "$zip")
+  cmake -S "${SRC}/fmt-10.2.1" -B "${SRC}/fmt-10.2.1-build" -DCMAKE_BUILD_TYPE=Release -DFMT_DOC=OFF -DFMT_TEST=OFF \
+    -DCMAKE_INSTALL_PREFIX="${COTRA_DEPS_PREFIX}" -DCMAKE_CXX_COMPILER="$(command -v g++)"
+  cmake --build "${SRC}/fmt-10.2.1-build" -j"$JOBS" --target install
 }
 
 for s in ${@:-faiss cotra}; do
