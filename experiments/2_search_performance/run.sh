@@ -10,4 +10,4 @@ source "$(dirname "$0")/../common/args.sh"
 need SYSTEM DATASET NODES
 
 OUT="${OUTPUT_DIR}/2_search_performance/${SYSTEM}/${DATASET}_${NODES}n"
-"${SYSTEM}_search" "$DATASET" "$NODES" "$OUT" "${RUNS[@]}"
+GP_SHARD_CACHE=0 "${SYSTEM}_search" "$DATASET" "$NODES" "$OUT" "${RUNS[@]}"

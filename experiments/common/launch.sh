@@ -52,7 +52,10 @@ gp-ann_search() (  # DATASET NODES OUT [nprobe ef]...
   local dir m variant; dir=$(idx_dir gp-ann "$ds" "$n"); m=$(gp_metric "$ds"); variant="${VARIANT:-$m}"
   local part="${dir}/base.partition.k=${n}.GP.o=${OVERLAP}" q="${QUERY_FBIN_OVERRIDE:-$QUERY_FBIN}" gt="${GT_OVERRIDE:-$GT}"
   local -a runs; if [[ $# -gt 0 ]]; then runs=("$@"); else mapfile -t runs < <($DIDI runs gp-ann "$ds" "$n"); fi
-  export QA_THREADS="${THREADS:-16}" GP_SHARD_INDEX_DIR="${dir}/shards"; mkd "$out" "$GP_SHARD_INDEX_DIR"
+  # GP_SHARD_CACHE=0: every run builds its shard graphs in memory before the timer, as in the paper runs of experiments 2 and 7;
+  # otherwise they are loaded from the cache written by experiment 1, as in the paper runs of experiments 3-5
+  export QA_THREADS="${THREADS:-16}" GP_SHARD_INDEX_DIR=""; mkd "$out"
+  [[ "${GP_SHARD_CACHE:-1}" == 1 ]] && { GP_SHARD_INDEX_DIR="${dir}/shards"; mkd "$GP_SHARD_INDEX_DIR"; }
   local r np ef x; apply_extra; x=$(extra_x)
   for r in "${runs[@]}"; do
     read -r np ef <<< "$r"

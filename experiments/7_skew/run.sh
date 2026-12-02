@@ -42,6 +42,6 @@ case "$STEP" in
              PYR_QUERY="$WD/query.fvecs" PYR_GT="$WD/gt_k10.lshbox"
       HMY_DATASET="$(cat "$WD/harmony_dataset.txt" 2>/dev/null || echo "DEEP100M_${WORKLOAD}")"; export HMY_DATASET
     fi
-    "${SYSTEM}_search" DEEP100M 8 "$OUT" ;;
+    GP_SHARD_CACHE=0 "${SYSTEM}_search" DEEP100M 8 "$OUT" ;;
   *) echo "use --step workloads | --step runs" >&2; exit 1 ;;
 esac
