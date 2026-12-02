@@ -91,7 +91,10 @@ build_cotra() {
 
 build_harmony() {
   toolchain_harmony
-  local B="${BUILD_DIR}/harmony" args=(-DCMAKE_PREFIX_PATH="${GTEST_ROOT}" -DFAISS_OPT_LEVEL=generic -DHARMONY_ENABLE_AVX512=OFF -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX")
+  local libcxx ldflags; libcxx="$(dirname "$("$CXX" -print-file-name=libstdc++.so)")"
+  ldflags="-Wl,-rpath,${libcxx} -Wl,--allow-shlib-undefined"   # gcc >= 13 runtime; conda compilers do not see /usr/lib64
+  local B="${BUILD_DIR}/harmony" args=(-DCMAKE_PREFIX_PATH="${GTEST_ROOT}" -DFAISS_OPT_LEVEL=generic -DHARMONY_ENABLE_AVX512=OFF -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX"
+    -DCMAKE_EXE_LINKER_FLAGS="$ldflags" -DCMAKE_SHARED_LINKER_FLAGS="$ldflags")
   mkdir -p "$B"
   log "harmony release"; cmake_build "${SYS}/harmony" "$B/release" query -- "${args[@]}"
   local src; src="$(patched_copy harmony)"
