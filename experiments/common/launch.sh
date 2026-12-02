@@ -125,8 +125,11 @@ pyramid_search() (  # DATASET NODES OUT [K ef]...
 
 # ---------------------------------------------------------------------------------------------- Harmony
 # Harmony keeps its index inside its benchmark directory: $DATA_DIR/<harmony name>/index (one per dataset).
+# C++ runtime of the Harmony compiler (gcc >= 13) ahead of the older one of the MPI module
+harmony_env() { export LD_LIBRARY_PATH="$(dirname "$("${CXX:?toolchain_harmony sets CXX}" -print-file-name=libstdc++.so)"):${LD_LIBRARY_PATH:-}"; }
+
 harmony_build_index() (  # DATASET [NODES ignored]
-  local ds=$1; load_kv dataset "$ds"; load_kv index harmony "$ds" 1
+  harmony_env; local ds=$1; load_kv dataset "$ds"; load_kv index harmony "$ds" 1
   export OMP_NUM_THREADS="${BUILD_THREADS:-$CORES_PER_NODE}"
   run mpirun -np 1 --bind-to none "${BUILD_DIR}/harmony/release/bin/query" \
     --benchmarks_path "$DATA_DIR" --dataset "$HARMONY" --input_format fvecs --output_format bin \
@@ -134,7 +137,7 @@ harmony_build_index() (  # DATASET [NODES ignored]
 )
 
 harmony_search() (  # DATASET NODES OUT [nprobe]...
-  local ds=$1 n=$2 out=$3; shift 3; load_kv dataset "$ds"; load_kv index harmony "$ds" "$n"
+  harmony_env; local ds=$1 n=$2 out=$3; shift 3; load_kv dataset "$ds"; load_kv index harmony "$ds" "$n"
   local g t; case "$n" in 4) g=2 t=2 ;; 6) g=4 t=3 ;; 8) g=4 t=4 ;; esac   # configs/harmony/search.yaml
   local hds="${HMY_DATASET:-$HARMONY}"
   local -a runs; if [[ $# -gt 0 ]]; then runs=("$@"); else mapfile -t runs < <($DIDI runs harmony "$ds" "$n"); fi
@@ -143,7 +146,7 @@ harmony_search() (  # DATASET NODES OUT [nprobe]...
   for np in "${runs[@]}"; do
     # coordinator (rank 0) and worker 1 share the first node, one worker on every other node (paper layout)
     runlog "${out}/hmy_nprobe${np}.log" mpirun -np $((n + 1)) --host "$(host_list "$n" | sed 's/:1/:2/')" \
-      --bind-to none -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES $x \
+      --bind-to none -x LD_LIBRARY_PATH -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES $x \
       "${BUILD_DIR}/harmony/${VARIANT:-release}/bin/query" \
       --benchmarks_path "$DATA_DIR" --dataset "$hds" --input_format fvecs --output_format bin \
       --mode group --group "$g" --team "$t" --block 5 --k 10 --nlist "$NLIST" --nprobes "$np" \
