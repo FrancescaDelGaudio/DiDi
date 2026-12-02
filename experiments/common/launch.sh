@@ -131,9 +131,13 @@ harmony_env() { export LD_LIBRARY_PATH="$(dirname "$("${CXX:?toolchain_harmony s
 harmony_build_index() (  # DATASET [NODES ignored]
   harmony_env; local ds=$1; load_kv dataset "$ds"; load_kv index harmony "$ds" 1
   export OMP_NUM_THREADS="${BUILD_THREADS:-$CORES_PER_NODE}"
+  local idx="${DATA_DIR}/${HARMONY}/index/index_nlist_${NLIST}_opt_${OPT_LEVELS}_subNprobeRatio_${SUB_NPROBE_RATIO}.index"
+  local stamp; stamp=$(mktemp); trap 'rm -f "$stamp"' EXIT
+  # --train_only returns from main without MPI_Finalize, so mpirun exits with 1: success = index file rewritten
   run mpirun -np 1 --bind-to none "${BUILD_DIR}/harmony/release/bin/query" \
     --benchmarks_path "$DATA_DIR" --dataset "$HARMONY" --input_format fvecs --output_format bin \
-    --mode original --block 0 --k 10 --nlist "$NLIST" --nprobes 1 --metric "$METRIC" --train_only --verbose
+    --mode original --block 0 --k 10 --nlist "$NLIST" --nprobes 1 --metric "$METRIC" --train_only --verbose || true
+  [[ "${DRY_RUN:-0}" == 1 || "$idx" -nt "$stamp" ]] || { echo "harmony: index not written: $idx" >&2; exit 1; }
 )
 
 harmony_search() (  # DATASET NODES OUT [nprobe]...
@@ -161,13 +165,13 @@ cotra_setup() {  # NODES OUT: cluster conf + memcached on the leader (CoTra's bo
   [[ "${DRY_RUN:-0}" == 1 ]] && { echo "+ generate_cluster_conf; start_memcached_leader.sh"; CONF_FILE="$2/cluster.conf"; return; }
   source "${COMMON}/cotra/generate_cluster_conf.sh"; generate_cluster_conf
   bash "${COMMON}/cotra/start_memcached_leader.sh"
-  srun --ntasks-per-node=1 --cpus-per-task=1 bash "${COMMON}/cotra/verify_ip_config.sh"
+  srun -N "$1" -n "$1" --ntasks-per-node=1 --cpus-per-task=1 bash "${COMMON}/cotra/verify_ip_config.sh"
 }
 
 cotra_build_index() (  # DATASET NODES
   local ds=$1 n=$2; load_kv dataset "$ds"; load_kv index cotra "$ds" "$n"
   local dir; dir=$(idx_dir cotra "$ds" "$n"); mkd "$dir"; cotra_setup "$n" "$dir"
-  run srun --ntasks-per-node=1 --cpus-per-task="$BUILD_THREADS" --kill-on-bad-exit=1 "$(cotra_bin scala_index "$n")" \
+  run srun -N "$n" -n "$n" --ntasks-per-node=1 --cpus-per-task="$BUILD_THREADS" --kill-on-bad-exit=1 "$(cotra_bin scala_index "$n")" \
     -d "${IB_DEVICE:-mlx5_0}" --config_file "$CONF_FILE" --graph_type scalagraph_v3 --data_type float \
     --dist_fn "$DIST_FN" --data_path "$BASE_FBIN" --index_path_prefix "$dir/merged_index" \
     -R "$R" -L "$L" -B "$B" -M "$M" -T "$BUILD_THREADS" --scala_v3 -s "$MILLION" -t "$BUILD_THREADS"
@@ -185,7 +189,7 @@ cotra_search() (  # DATASET NODES OUT [ef]...   (one process launch sweeps all e
   fi
   export COTRA_EFS; COTRA_EFS=$(IFS=,; echo "${runs[*]}")
   apply_extra
-  runlog "${out}/cotra_sweep.log" srun --ntasks-per-node=1 --cpus-per-task="$t" --kill-on-bad-exit=1 "$(cotra_bin scala_anns "$n")" \
+  runlog "${out}/cotra_sweep.log" srun -N "$n" -n "$n" --ntasks-per-node=1 --cpus-per-task="$t" --kill-on-bad-exit=1 "$(cotra_bin scala_anns "$n")" \
     -d "${IB_DEVICE:-mlx5_0}" --config_file "$CONF_FILE" --app_type scala_v3 --graph_type scalagraph_v3 \
     --data_type float --dist_fn "$DIST_FN" --data_path "$BASE_FBIN" --query_path "$q" --gt_path "$gt" \
     --index_path_prefix "$dir/merged_index" --res_knn 10 -Q "$qsize" \
