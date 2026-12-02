@@ -1,6 +1,6 @@
 # Pyramid* — query parameters used for the paper results (recall@10 / QPS curves).
 # Source: corrected sweeps, jobs 7017365-7017379 (logs/sweep_v2_fixed), submitted by
-# exp_eval/pyramid_fix/submit_pyramid_fix.sh. Every listed run completed (rc = 0).
+# Every listed run completed (rc = 0).
 
 common:
   k: 10

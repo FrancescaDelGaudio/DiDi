@@ -5,7 +5,7 @@ Every function takes the text of one log and returns a list of points
 (CoTra logs hold a whole ef sweep, the others one configuration).
 
 Load imbalance = L_max / L_mean over nodes; bytes per query = inter-node payload.
-Formulas of the paper (exp_eval/docs/load_comm_tables.py):
+Formulas of the paper:
   GP-ANN*          load = searches per rank; bytes = remote requests x ((4d + 20) + (8k + 24))
   Pyramid*         load = tasks per shard; bytes = task msgs x task size + result msgs x result size
   Harmony          load = compared vectors per team; bytes = 4 B per compared vector (partial distances)

@@ -266,7 +266,7 @@ public:
     }
 
     // Writes the recorded exchanges (profile_comm only) as a transport-replay trace for
-    // exp_eval/comm_replay/transport_replay: per round the request and response Alltoallv
+    // experiments/4_comm_replay/transport_replay: per round the request and response Alltoallv
     // matrices (bytes, row = sender) and the Allreduce of active queries. Rank 0 writes.
     static void dump_sizes(MPI_Comm comm, int rank, int W, const BatchStats& st, const std::string& path)
     {

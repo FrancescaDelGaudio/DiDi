@@ -2,7 +2,7 @@
 # search sweep (configs/<system>/search.yaml) whose recall reaches the target. Used by Fig. 6
 # (communication volume) and Fig. 11 (load imbalance); imbalance and bytes/query are measured on the
 # runs of these configurations.
-# Generated 2026-12-01 from exp_eval/docs/load_comm_all.csv (same data as the results artifact);
+# Operating points of the paper results;
 # every configuration below was checked to be one of the plotted sweep points. n/r = target not reached.
 
 selection_rule: fastest configuration with recall@10 >= target

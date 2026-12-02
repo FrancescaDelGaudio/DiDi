@@ -1,12 +1,12 @@
 # Fig. 11 — load imbalance on the busiest node: (L_max / L_mean - 1) x 100, at the recall targets.
 # Configurations: configs/operating_points.yaml (imbalance column); runs = the search sweeps of
-# configs/<system>/search.yaml (no extra runs). Source: exp_eval/docs/load_comm_all.py.
+# configs/<system>/search.yaml (no extra runs).
 
 targets: [0.80, 0.90, 0.95, 0.99]
 setups_in_figure: [DEEP10M-4n, DEEP100M-4n, TTI10M-4n, TTI100M-4n, DEEP10M-8n, DEEP100M-8n, TTI10M-8n, TTI100M-8n]
 
 work_counter:                      # per node, read from the logs of the operating-point runs
-                                   # (definitions of exp_eval/docs/load_comm_tables.py)
+                                   # (definitions in experiments/common/parse.py)
   GP-ANN*: searches per rank (remote requests received + local requests resolved)
   Pyramid*: search tasks per shard (slave)
   Harmony: compared vectors per team (workers of a team split dimensions, same work)

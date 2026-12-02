@@ -10,7 +10,7 @@ fig5:
 fig6:
   setups: [DEEP10M-8n, DEEP100M-8n]
   targets: [0.80, 0.90, 0.95, 0.99]
-  bytes_per_query:                 # inter-node payload (definitions of exp_eval/docs/load_comm_tables.py)
+  bytes_per_query:                 # inter-node payload (definitions in experiments/common/parse.py)
     GP-ANN*: remote requests x (request (4d + 20 B) + response (8k + 24 B))
     Pyramid*: task messages x task size + result messages x result size (all MPI messages)
     Harmony: >
