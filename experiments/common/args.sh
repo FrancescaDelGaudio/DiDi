@@ -24,3 +24,5 @@ while [[ $# -gt 0 ]]; do
 done
 need() { local v; for v in "$@"; do [[ -n "${!v}" ]] || { echo "missing --${v,,}" >&2; exit 1; }; done; }
 case "${SYSTEM:-gp-ann}" in gp-ann|pyramid|harmony|cotra|distributedann) ;; *) echo "unknown system $SYSTEM" >&2; exit 1 ;; esac
+# run-time environment of the system (modules / MPI / libraries of env.sh, the same as for the build)
+if [[ -n "$SYSTEM" ]]; then set +u; "toolchain_${SYSTEM}" >/dev/null 2>&1; set -u; fi
