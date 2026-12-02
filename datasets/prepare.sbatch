@@ -7,6 +7,7 @@
 #SBATCH --exclusive
 #SBATCH --mem=0
 #SBATCH -o %x_%j.log
-cd "${SLURM_SUBMIT_DIR}"
+ROOT="${SLURM_SUBMIT_DIR}"; while [[ ! -f "${ROOT}/env.example.sh" && "${ROOT}" != / ]]; do ROOT="$(dirname "${ROOT}")"; done
+cd "${ROOT}"
 source ./env.sh
 exec python3 datasets/prepare.py "$@"

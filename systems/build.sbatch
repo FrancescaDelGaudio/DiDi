@@ -6,5 +6,6 @@
 #SBATCH --exclusive
 #SBATCH -t 08:00:00
 #SBATCH -o build_%j.log
-cd "${SLURM_SUBMIT_DIR}"
+ROOT="${SLURM_SUBMIT_DIR}"; while [[ ! -f "${ROOT}/env.example.sh" && "${ROOT}" != / ]]; do ROOT="$(dirname "${ROOT}")"; done
+cd "${ROOT}"
 exec ./systems/build_all.sh "$@"

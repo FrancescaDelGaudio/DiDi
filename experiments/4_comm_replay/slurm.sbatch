@@ -7,5 +7,6 @@
 #SBATCH --exclusive
 #SBATCH --mem=0
 #SBATCH -o %x_%j.log
-cd "${SLURM_SUBMIT_DIR}"
-exec ./run.sh "$@"
+# Slurm runs a copy of this file: find the repository from the submission directory (root or any subfolder).
+ROOT="${SLURM_SUBMIT_DIR}"; while [[ ! -f "${ROOT}/env.example.sh" && "${ROOT}" != / ]]; do ROOT="$(dirname "${ROOT}")"; done
+exec "${ROOT}/experiments/4_comm_replay/run.sh" "$@"
