@@ -98,6 +98,7 @@ pyramid_build_index() (  # DATASET NODES
       -b "$PYRAMID_DIR/base.fvecs" --out_dir "$out/"
   fi
   # phase B (N nodes + sender + receiver): one sub-HNSW per shard, all cores of every node
+  mkd "$out/subset"   # bug writes subset/slave<i> there and does not create the directory
   pyr_rankfile "$n" "$out/rankfile.build" 0
   run mpirun -np $((n + 2)) --rankfile "$out/rankfile.build" --bind-to none -x LD_LIBRARY_PATH "$B/$(pyr_bin "$ds" "$n")" \
     --dim "$DIM" --num_centroid "$NUM_CENTROID" --num_subhnsw "$n" --wakeup_rate 10 \
