@@ -50,6 +50,7 @@ case "$SYSTEM" in
   distributedann)
     shopt -s nullglob; traces=("${OUTPUT_DIR}"/3_time_breakdown/distributedann/traces/*.trace)
     [[ ${#traces[@]} -gt 0 || "${DRY_RUN:-0}" == 1 ]] || { echo "run 3_time_breakdown --system distributedann first" >&2; exit 1; }
+    [[ ${#traces[@]} -gt 0 ]] || echo "+ transport_replay of every trace in ${OUTPUT_DIR}/3_time_breakdown/distributedann/traces/ (none yet)"
     for tr in "${traces[@]}"; do
       replay "$tr" transport_replay -np "$NODES" --host "$(host_list "$NODES")" --map-by ppr:1:node --bind-to none
     done ;;

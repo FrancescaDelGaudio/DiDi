@@ -178,7 +178,11 @@ cotra_search() (  # DATASET NODES OUT [ef]...   (one process launch sweeps all e
   local dir q gt; dir=$(idx_dir cotra "$ds" "$n"); q="${QUERY_FBIN_OVERRIDE:-$QUERY_FBIN}"; gt="${GT_COTRA_OVERRIDE:-$GT_COTRA}"
   local -a runs; if [[ $# -gt 0 ]]; then runs=("$@"); else mapfile -t runs < <($DIDI runs cotra "$ds" "$n"); fi
   mkd "$out"; cotra_setup "$n" "$out"
-  local qsize t="${THREADS:-16}"; qsize=$(od -An -t u4 -N 4 "$q" 2>/dev/null | tr -d ' ')
+  local qsize t="${THREADS:-16}"; qsize=$(od -An -t u4 -N 4 "$q" 2>/dev/null | tr -d ' ') || true
+  if [[ -z "$qsize" ]]; then
+    [[ "${DRY_RUN:-0}" == 1 ]] || { echo "cotra: cannot read the query file $q" >&2; exit 1; }
+    qsize="<queries in $q>"
+  fi
   export COTRA_EFS; COTRA_EFS=$(IFS=,; echo "${runs[*]}")
   apply_extra
   runlog "${out}/cotra_sweep.log" srun --ntasks-per-node=1 --cpus-per-task="$t" --kill-on-bad-exit=1 "$(cotra_bin scala_anns "$n")" \
