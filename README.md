@@ -67,7 +67,7 @@ and, where needed, `params.yaml` (configurations and repeats specific to the exp
 | Harmony | C++20 compiler (gcc ≥ 13), Open MPI, OpenMP, Intel MKL, Eigen 3, GoogleTest | gcc 13, Open MPI 4.1.1, MKL 2020 U4 |
 
 Faiss 1.8.0 (Pyramid*, CoTra) and CoTra's libraries (libaio, libevent, memcached, libmemcached,
-gperftools, fmt) are built by `systems/deps.sh` into `$DEPS_DIR`, with the versions of the paper; Faiss from the
+gperftools, fmt) and GoogleTest (Harmony) are built by `systems/deps.sh` into `$DEPS_DIR`, with the versions of the paper; Faiss from the
 sources in `systems/harmony/third_party/faiss`, the others from their official releases (checked by SHA-256).
 Harmony needs a C++20 compiler (gcc ≥ 13), set as `CC` / `CXX` in its toolchain (e.g. `conda install -c
 conda-forge gxx=13`). Paths to the other dependencies and the compiler / MPI of each system are set in

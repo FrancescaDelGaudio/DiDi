@@ -15,6 +15,7 @@ export DEPS_DIR="${DIDI_ROOT}/deps"                    # libraries built by syst
 export FAISS_ROOT="${DIDI_ROOT}/systems/harmony/third_party/faiss"   # Faiss 1.8.0 sources (Pyramid*, CoTra)
 export FAISS_BUILD_DIR="${DEPS_DIR}/faiss"             # its build (systems/deps.sh faiss)
 export COTRA_LINK_FLAGS=""                             # extra linker flags for CoTra (e.g. -L/-rpath of libstdc++)
+export GTEST_ROOT="${DEPS_DIR}/gtest"                  # GoogleTest (Harmony; systems/deps.sh gtest)
 export COTRA_DEPS_PREFIX="${DEPS_DIR}/cotra"           # libaio, memcached, libmemcached, gperftools (systems/deps.sh cotra)
 export EIGEN_INCLUDE=/path/to/eigen3/include/eigen3    # Pyramid*
 export EIGEN3_ROOT=/path/to/eigen3                     # Harmony (uses $EIGEN3_ROOT/include)

@@ -91,7 +91,7 @@ build_cotra() {
 
 build_harmony() {
   toolchain_harmony
-  local B="${BUILD_DIR}/harmony" args=(-DFAISS_OPT_LEVEL=generic -DHARMONY_ENABLE_AVX512=OFF -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX")
+  local B="${BUILD_DIR}/harmony" args=(-DCMAKE_PREFIX_PATH="${GTEST_ROOT}" -DFAISS_OPT_LEVEL=generic -DHARMONY_ENABLE_AVX512=OFF -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX")
   mkdir -p "$B"
   log "harmony release"; cmake_build "${SYS}/harmony" "$B/release" query -- "${args[@]}"
   local src; src="$(patched_copy harmony)"

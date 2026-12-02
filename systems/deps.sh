@@ -5,13 +5,14 @@
 #           CPU only, generic optimisation level, BLAS = MKL      -> $FAISS_BUILD_DIR   (Pyramid*, CoTra)
 #   cotra   libaio 0.3.113, libevent 2.1.12, memcached 1.6.28, libmemcached 1.0.18, gperftools 2.15, fmt 10.2.1
 #                                                                 -> $COTRA_DEPS_PREFIX (CoTra)
+#   gtest   GoogleTest 1.16.0                                     -> $GTEST_ROOT        (Harmony)
 #
 # Same versions as the paper; every tarball is checked against its SHA-256.
 #
-#   ./systems/deps.sh            # both
+#   ./systems/deps.sh            # all three
 #   ./systems/deps.sh faiss      # one of them
 #
-# Needs: curl, tar, unzip, make, and the toolchains of env.sh (toolchain_faiss, toolchain_cotra).
+# Needs: curl, tar, unzip, make, and the toolchains of env.sh (toolchain_faiss, toolchain_cotra, toolchain_harmony).
 set -eo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${ROOT}/env.sh"
@@ -82,7 +83,17 @@ deps_cotra() {
   cmake --build "${SRC}/fmt-10.2.1-build" -j"$JOBS" --target install
 }
 
-for s in ${@:-faiss cotra}; do
+deps_gtest() {
+  toolchain_harmony
+  local d
+  d=$(fetch googletest-1.16.0 https://github.com/google/googletest/releases/download/v1.16.0/googletest-1.16.0.tar.gz \
+        78c676fc63881529bf97bf9d45948d905a66833fbfa5318ea2cd7478cb98f399)
+  cmake -S "$d" -B "$d-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${GTEST_ROOT}" \
+    -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX"
+  cmake --build "$d-build" -j"$JOBS" --target install
+}
+
+for s in ${@:-faiss cotra gtest}; do
   "deps_$s"
 done
 echo "dependencies installed in ${DEPS_DIR}"
